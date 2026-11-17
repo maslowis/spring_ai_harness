@@ -3,10 +3,11 @@ package org.maslowis.agent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.maslowis.agent.event.AgentEvent;
-import org.maslowis.agent.tool.LLMToolExecutor;
-import org.maslowis.agent.tool.LLMToolResult;
-import org.maslowis.agent.tool.SpringToolCallbackAdapter;
+import org.maslowis.context.ContextManager;
+import org.maslowis.event.AgentEvent;
+import org.maslowis.tool.LLMToolExecutor;
+import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.SpringToolCallbackAdapter;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,6 +55,9 @@ class AgentTest {
     @Mock
     private ChatOptions.Builder<?> chatOptionsBuilder;
 
+    @Mock
+    private ContextManager contextManager;
+
     private Agent agent;
 
     @BeforeEach
@@ -63,7 +67,8 @@ class AgentTest {
                 eventPublisher,
                 agentProperties,
                 toolExecutor,
-                toolCallbackAdapter
+                toolCallbackAdapter,
+                contextManager
         );
 
         // Conversation is created internally by Agent, so replace it with a mock.
@@ -72,7 +77,7 @@ class AgentTest {
         // Stub the chat-options chain that Agent.toolOptions() builds.
         when(chatModel.getOptions()).thenReturn(chatOptions);
         when(chatOptions.mutate()).thenAnswer(_ -> chatOptionsBuilder);
-        when(chatOptionsBuilder.combineWith(any())).thenAnswer(_ ->  chatOptionsBuilder);
+        when(chatOptionsBuilder.combineWith(any())).thenAnswer(_ -> chatOptionsBuilder);
         when(chatOptionsBuilder.build()).thenReturn(chatOptions);
 
         when(toolCallbackAdapter.toolCallbacks()).thenReturn(List.of());

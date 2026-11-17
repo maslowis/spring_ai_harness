@@ -1,9 +1,11 @@
 package org.maslowis.agent;
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.maslowis.agent.event.AgentEvent;
-import org.maslowis.agent.tool.LLMToolExecutor;
-import org.maslowis.agent.tool.SpringToolCallbackAdapter;
+import org.maslowis.context.ContextManager;
+import org.maslowis.event.AgentEvent;
+import org.maslowis.tool.LLMToolExecutor;
+import org.maslowis.tool.SpringToolCallbackAdapter;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -26,22 +28,20 @@ import java.util.Optional;
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class Agent {
 
-    public static final String SYS_PROMPT = """
-                                            You are a coding agent that works in a local repository.
-                                            You have tools for inspecting the project. Use them instead of guessing:
-                                            if the user asks about a file, read it first, then answer from what you read.
-                                            Never claim you have seen a file that you did not read with a tool.
-                                            Answer concisely and logically!
-                                            """;
-
-    private final Conversation conversation = new Conversation(SYS_PROMPT);
+    private Conversation conversation;
 
     private final ChatModel chatModel;
     private final ApplicationEventPublisher eventPublisher;
     private final AgentProperties agentProperties;
     private final LLMToolExecutor toolExecutor;
     private final SpringToolCallbackAdapter toolCallbackAdapter;
+    private final ContextManager context;
     private final JsonHelper json = new JsonHelper();
+
+    @PostConstruct
+    private void init() {
+        conversation = new Conversation(context.systemPrompt());
+    }
 
     public String run(String userMessage) {
         eventPublisher.publishEvent(new AgentEvent.Request(userMessage));

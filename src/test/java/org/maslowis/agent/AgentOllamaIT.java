@@ -63,10 +63,23 @@ class AgentOllamaIT {
 
     @Test
     @Order(5)
-    void testOllamaAnswerEditCode() {
-        String answer = agent.run("The `TargetPractice` java class does not have the `packageOf` method implemented. Locate the file, read it, and implement this method. " +
-                                  "The method takes a `Path` as an argument and returns a string representing the Java package name (with components separated by dots) from a `Path` " +
-                                  "Return string like org.maslowis.agent.event.");
+    void testOllamaAnswerEditFile() {
+        String answer = agent.run("В классе TargetPractice не реализован метод packageOf. Найди файл, прочитай его и реализуй этот метод.");
+        assertThat(answer).isNotBlank();
+        // Если think-option: false не подхватился, Ollama вернёт рассуждения модели
+        // в отдельном поле, а некоторые сборки — прямо в тексте тегами <think>.
+        assertThat(answer).doesNotContain("<think>");
+    }
+
+
+    @Test
+    @Order(6)
+    void testOllamaAnswerCreateFile() {
+        String answer = agent.run("Заведи в пакете org.maslowis.demo новый класс SourceLocation с двумя полями:\n" +
+                                  "                packageName — имя пакета, className — имя класса без расширения.\n" +
+                                  "                Затем поменяй сам метод packageOf в классе TargetPractice так, чтобы он возвращал\n" +
+                                  "                SourceLocation вместо строки. Второй метод не заводи,\n" +
+                                  "                меняй существующий.");
         assertThat(answer).isNotBlank();
         // Если think-option: false не подхватился, Ollama вернёт рассуждения модели
         // в отдельном поле, а некоторые сборки — прямо в тексте тегами <think>.

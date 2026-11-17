@@ -3,10 +3,13 @@ package org.maslowis.agent;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+import java.nio.file.Path;
+
 @ConfigurationProperties("harness.agent")
 public record AgentProperties(
         @DefaultValue("20") int maxTurns,
-        @DefaultValue(".") String workspaceRoot
+        @DefaultValue(".") String workspaceRoot,
+        @DefaultValue("false") boolean personalityEnabled
 ) {
 
     public AgentProperties {
@@ -16,5 +19,9 @@ public record AgentProperties(
         if (workspaceRoot == null || workspaceRoot.isBlank()) {
             throw new IllegalArgumentException("harness.agent.workspace-root can't be empty");
         }
+    }
+
+    public Path getWorkspaceRoot() {
+        return Path.of(workspaceRoot).toAbsolutePath().normalize();
     }
 }

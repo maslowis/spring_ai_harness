@@ -21,6 +21,7 @@ public class ChatCommandLineRunner implements CommandLineRunner {
 
     @Override
     public void run(String @NonNull ... args) {
+        args = new String[] {"Изучи проект и адаптируй его под native image (GraalVM)"};
         var input = getInput(args);
         if (ContentUtils.isBlank(input)) {
             return;
