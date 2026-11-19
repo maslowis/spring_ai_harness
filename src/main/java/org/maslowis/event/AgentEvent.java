@@ -27,4 +27,10 @@ public sealed interface AgentEvent {
 
     record CallChatModel(int turn, List<Message> prompt) implements AgentEvent {
     }
+
+    record PermissionResolved(String name, boolean granted) implements AgentEvent {
+    }
+
+    record PermissionRequested(String name, String target, String reason) implements AgentEvent {
+    }
 }

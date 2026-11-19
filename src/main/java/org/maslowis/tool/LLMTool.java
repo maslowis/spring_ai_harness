@@ -1,5 +1,8 @@
 package org.maslowis.tool;
 
+import org.maslowis.permission.entries.PermissionDecision;
+import org.maslowis.tool.context.LLMToolContext;
+
 public interface LLMTool<I> {
     String name();
 
@@ -14,4 +17,6 @@ public interface LLMTool<I> {
     String printInput(I input);
 
     String inputSchema();
+
+    PermissionDecision checkPermissions(I input, LLMToolContext context);
 }

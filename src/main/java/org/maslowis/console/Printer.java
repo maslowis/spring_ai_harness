@@ -1,6 +1,7 @@
 package org.maslowis.console;
 
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -43,5 +44,22 @@ public class Printer {
             result = "%s: %s".formatted(message.getMessageType(), text);
         }
         return result;
+    }
+
+
+    public static void printQuestion(String toolName, String target, String reason, @Nullable String remember) {
+        IO.println("[ %s ] %s".formatted(toolName, target));
+        IO.println("  причина: " + reason);
+        IO.println("  разрешить? [y] один раз" + (remember == null ? "" : "  [a] и запомнить: " + remember) + "  [n] нет: ");
+    }
+
+
+    /**
+     * null — ввода нет: stdin закрыт или чтение упало. Это не должно превратиться в разрешение.
+     */
+    public static @Nullable String readLine() {
+        String line = IO.readln();
+        if (line == null) IO.println("n (ввод недоступен)");
+        return line;
     }
 }
