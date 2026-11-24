@@ -24,7 +24,7 @@ public class WorkspaceGuard {
 
     public Path resolve(String rawPath) {
         // Без пути нельзя ни сравнить правило, ни вызвать файловую операцию.
-        if (rawPath == null || rawPath.isBlank()) throw new WorkspaceViolationException("путь не указан");
+        if (rawPath == null || rawPath.isBlank()) throw new WorkspaceViolationException("Path is empty");
         // Раскрываем ~/ относительно домашнего каталога пользователя.
         if (rawPath.startsWith("~/"))
             return Path.of(System.getProperty("user.home")).resolve(rawPath.substring(2)).normalize();
@@ -41,14 +41,17 @@ public class WorkspaceGuard {
     public Path realPath(Path path) {
         Path absolutePath = path.toAbsolutePath().normalize();
         Path realPath = absolutePath;
-        while (realPath != null && !Files.exists(realPath, LinkOption.NOFOLLOW_LINKS)) realPath = realPath.getParent();
-        if (realPath == null) throw new WorkspaceViolationException("не удалось проверить путь: " + path);
+        while (realPath != null && !Files.exists(realPath, LinkOption.NOFOLLOW_LINKS)) {
+            realPath = realPath.getParent();
+        }
+        if (realPath == null) {
+            throw new WorkspaceViolationException("Can not check path: " + path);
+        }
         try {
-
             return realPath.toRealPath().resolve(realPath.relativize(absolutePath)).normalize();
         } catch (IOException e) {
             // Ошибка раскрытия пути превращается в отказ, а не в автоматическое разрешение.
-            throw new WorkspaceViolationException("не удалось проверить путь " + path + ": " + e.getMessage());
+            throw new WorkspaceViolationException("Can not check path " + path + ": " + e.getMessage());
         }
     }
 

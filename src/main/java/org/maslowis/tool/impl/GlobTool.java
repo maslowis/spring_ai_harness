@@ -2,9 +2,12 @@ package org.maslowis.tool.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.maslowis.agent.ContentUtils;
+import org.maslowis.permission.entries.PermissionDecision;
 import org.maslowis.tool.IgnoredFiles;
 import org.maslowis.tool.LLMToolBase;
 import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.context.LLMToolContext;
+import org.maslowis.tool.guard.PathInspector;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +33,7 @@ public class GlobTool extends LLMToolBase<GlobTool.Input> {
 
     @Override
     public String name() {
-        return "glob";
+        return "Glob";
     }
 
     @Override
@@ -93,13 +96,23 @@ public class GlobTool extends LLMToolBase<GlobTool.Input> {
         return LLMToolResult.success(result.toString());
     }
 
+    @Override
+    public boolean isReadOnly() {
+        return true;
+    }
+
+    @Override
+    public PermissionDecision checkPermissions(Input input, LLMToolContext context) {
+        return PathInspector.checkRead(workspaceGuard, getPath(input), context.permissions());
+    }
+
     public record Input(
             @ToolParam(description = "Glob pattern, for example **/*.java or **/Tool*.java")
             String pattern,
 
             @ToolParam(required = false, description = "Directory to search in, defaults to project root")
             String path
-    ) {
+    ) implements Pathable {
     }
 
     public static PathMatcher matcherFor(String pattern) {

@@ -1,6 +1,5 @@
 package org.maslowis.permission.context;
 
-import lombok.RequiredArgsConstructor;
 import org.maslowis.permission.collector.PermissionLoader;
 import org.maslowis.permission.collector.PermissionUpdater;
 import org.maslowis.permission.entries.PermissionEntry;
@@ -13,17 +12,19 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 
 @Component
-@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class ToolPermissionContextHolder {
     private final PermissionUpdater updater;
-    private final PermissionLoader loader;
     private final WorkspaceGuard guard;
-    private LLMToolPermissionContext current;
+    private volatile LLMToolPermissionContext current;
 
-    public synchronized LLMToolPermissionContext snapshot() {
-        if (current == null) {
-            current = loader.load();
-        }
+    @Autowired
+    public ToolPermissionContextHolder(PermissionUpdater updater, PermissionLoader loader, WorkspaceGuard guard) {
+        this.updater = updater;
+        this.guard = guard;
+        this.current = loader.load();
+    }
+
+    public LLMToolPermissionContext snapshot() {
         return current;
     }
 

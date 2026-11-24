@@ -1,9 +1,11 @@
 package org.maslowis.tool.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.maslowis.permission.entries.PermissionDecision;
 import org.maslowis.tool.LLMToolBase;
 import org.maslowis.tool.context.LLMToolContext;
 import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.guard.PathInspector;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -25,7 +27,7 @@ public class WriteFileTool extends LLMToolBase<WriteFileTool.Input> {
 
     @Override
     public String name() {
-        return "write_file";
+        return "WriteFile";
     }
 
     @Override
@@ -50,8 +52,13 @@ public class WriteFileTool extends LLMToolBase<WriteFileTool.Input> {
     }
 
     @Override
+    public PermissionDecision checkPermissions(Input input, LLMToolContext context) {
+        return PathInspector.checkWrite(workspaceGuard, getPath(input), context.permissions());
+    }
+
+    @Override
     public LLMToolResult call(Input input) {
-        if (input == null || isBlank(input.filePath)) {
+        if (input == null || isBlank(input.path)) {
             return LLMToolResult.error("File path is empty");
         }
 
@@ -61,13 +68,13 @@ public class WriteFileTool extends LLMToolBase<WriteFileTool.Input> {
 
         Path file;
         try {
-            file = workspaceGuard.resolve(input.filePath());
+            file = workspaceGuard.resolve(input.path());
         } catch (WorkspaceViolationException e) {
             return LLMToolResult.error("Path parse error: %s".formatted(e.getMessage()));
         }
 
         if (Files.isDirectory(file)) {
-            return LLMToolResult.error(input.filePath + " — it is folder, it is not file.");
+            return LLMToolResult.error(input.path + " — it is folder, it is not file.");
         }
 
         var notEditable = context.fileStateCache().whyFileNotEditable(file);
@@ -83,17 +90,16 @@ public class WriteFileTool extends LLMToolBase<WriteFileTool.Input> {
             }
             Files.writeString(file, input.content);
         } catch (IOException e) {
-            return LLMToolResult.error("Fail write file %s: %s".formatted(input.filePath, e.getMessage()));
+            return LLMToolResult.error("Fail write file %s: %s".formatted(input.path, e.getMessage()));
         }
         context.fileStateCache().save(file);
 
-        return LLMToolResult.success("File %s saved, lines count: %s".formatted(input.filePath, input.content.lines().count()));
+        return LLMToolResult.success("File %s saved, lines count: %s".formatted(input.path, input.content.lines().count()));
     }
 
     public record Input(@ToolParam(description = "Path to the file, relative to the project root")
-                        String filePath,
-
+                        String path,
                         @ToolParam(description = "Full new content of the file")
-                        String content) {
+                        String content) implements Pathable {
     }
 }

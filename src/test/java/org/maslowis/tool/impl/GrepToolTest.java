@@ -6,7 +6,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
-import org.maslowis.tool.impl.GrepTool;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -48,7 +47,7 @@ class GrepToolTest {
 
     @Test
     void name_isGrep() {
-        assertThat(tool.name()).isEqualTo("grep");
+        assertThat(tool.name()).isEqualTo("Grep");
     }
 
     @Test

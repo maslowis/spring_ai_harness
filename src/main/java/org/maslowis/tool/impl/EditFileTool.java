@@ -2,9 +2,11 @@ package org.maslowis.tool.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.maslowis.agent.ContentUtils;
+import org.maslowis.permission.entries.PermissionDecision;
 import org.maslowis.tool.LLMToolBase;
 import org.maslowis.tool.context.LLMToolContext;
 import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.guard.PathInspector;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -24,7 +26,7 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
 
     @Override
     public String name() {
-        return "edit_file";
+        return "EditFile";
     }
 
     @Override
@@ -49,7 +51,7 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
 
     @Override
     public LLMToolResult call(Input input) {
-        if (input == null || ContentUtils.isBlank(input.filePath)) {
+        if (input == null || ContentUtils.isBlank(input.path)) {
             return LLMToolResult.error("File path is empty");
         }
 
@@ -63,16 +65,16 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
 
         Path file;
         try {
-            file = workspaceGuard.resolve(input.filePath);
+            file = workspaceGuard.resolve(input.path);
         } catch (WorkspaceViolationException e) {
             return LLMToolResult.error("Path parse error: %s".formatted(e.getMessage()));
         }
 
         if (!Files.exists(file)) {
-            return LLMToolResult.error("File not found: " + input.filePath);
+            return LLMToolResult.error("File not found: " + input.path);
         }
         if (Files.isDirectory(file)) {
-            return LLMToolResult.error(input.filePath + " — it is folder, it is not file.");
+            return LLMToolResult.error(input.path + " — it is folder, it is not file.");
         }
 
         var notEditable = context.fileStateCache().whyFileNotEditable(file);
@@ -84,19 +86,19 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
         try {
             diskContent = Files.readString(file);
         } catch (IOException e) {
-            return LLMToolResult.error("File %s read error %s".formatted(input.filePath, e.getMessage()));
+            return LLMToolResult.error("File %s read error %s".formatted(input.path, e.getMessage()));
         }
 
         var occurrences = occurrences(diskContent, input.oldString);
         if (occurrences == 0) {
             return LLMToolResult.error("Text '%s' not found in file %s. Repeat read file and specify fragment text for replacement"
-                                               .formatted(input.oldString, input.filePath));
+                                               .formatted(input.oldString, input.path));
         }
 
         var replaceAll = Boolean.TRUE.equals(input.replaceAll);
         if (occurrences > 1 && !replaceAll) {
             return LLMToolResult.error("Text %s occurs %d times in %s. Add neighboring lines, so the fragment becomes unique, or specify replaceAll"
-                                               .formatted(input.oldString, occurrences, input.filePath));
+                                               .formatted(input.oldString, occurrences, input.path));
         }
 
         var newContent = diskContent.replace(input.oldString, input.newString);
@@ -104,16 +106,21 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
         try {
             Files.writeString(file, newContent);
         } catch (IOException e) {
-            return LLMToolResult.error("File %s write fail: %s".formatted(input.filePath, e.getMessage()));
+            return LLMToolResult.error("File %s write fail: %s".formatted(input.path, e.getMessage()));
         }
         context.fileStateCache().save(file);
 
-        return LLMToolResult.success("Replaced in %s, occurrences: %d".formatted(input.filePath, replaceAll ? occurrences : 1));
+        return LLMToolResult.success("Replaced in %s, occurrences: %d".formatted(input.path, replaceAll ? occurrences : 1));
     }
 
     @Override
     public boolean isReadOnly() {
         return false;
+    }
+
+    @Override
+    public PermissionDecision checkPermissions(Input input, LLMToolContext context) {
+        return PathInspector.checkWrite(workspaceGuard, getPath(input), context.permissions());
     }
 
 
@@ -130,7 +137,7 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
 
 
     public record Input(@ToolParam(description = "Path to the file, relative to the project root")
-                        String filePath,
+                        String path,
 
                         @ToolParam(description = "Exact text to replace, whitespace included")
                         String oldString,
@@ -139,6 +146,6 @@ public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
                         String newString,
 
                         @ToolParam(required = false, description = "Replace every occurrence instead of failing on duplicates")
-                        Boolean replaceAll) {
+                        Boolean replaceAll) implements Pathable {
     }
 }

@@ -1,9 +1,11 @@
 package org.maslowis.tool.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.maslowis.permission.entries.PermissionDecision;
 import org.maslowis.tool.LLMToolBase;
 import org.maslowis.tool.context.LLMToolContext;
 import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.guard.PathInspector;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -28,7 +30,7 @@ public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
 
     @Override
     public String name() {
-        return "read_file";
+        return "ReadFile";
     }
 
     @Override
@@ -53,23 +55,23 @@ public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
     public LLMToolResult call(Input input) {
         Path pathToFile;
         try {
-            pathToFile = workspaceGuard.resolve(input.filePath);
+            pathToFile = workspaceGuard.resolve(input.path);
         } catch (WorkspaceViolationException e) {
             return LLMToolResult.error("Path resolve error: %s".formatted(e.getMessage()));
         }
         if (!Files.exists(pathToFile)) {
-            return LLMToolResult.error("File not found: %s".formatted(input.filePath));
+            return LLMToolResult.error("File not found: %s".formatted(input.path));
         }
         if (Files.isDirectory(pathToFile)) {
-            return LLMToolResult.error("%s - It is not a text file, it is a folder.".formatted(input.filePath));
+            return LLMToolResult.error("%s - It is not a text file, it is a folder.".formatted(input.path));
         }
         List<String> lines;
         try {
             lines = Files.readAllLines(pathToFile);
         } catch (MalformedInputException e) {
-            return LLMToolResult.error("Not a text file: %s".formatted(input.filePath));
+            return LLMToolResult.error("Not a text file: %s".formatted(input.path));
         } catch (IOException e) {
-            return LLMToolResult.error("Failed to read the file %s: %s".formatted(input.filePath, e.getMessage()));
+            return LLMToolResult.error("Failed to read the file %s: %s".formatted(input.path, e.getMessage()));
         }
         context.fileStateCache().save(pathToFile);
 
@@ -83,6 +85,16 @@ public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
 
         var text = readAndNormalize(lines, from, to);
         return LLMToolResult.success(text);
+    }
+
+    @Override
+    public boolean isReadOnly() {
+        return true;
+    }
+
+    @Override
+    public PermissionDecision checkPermissions(Input input, LLMToolContext context) {
+        return PathInspector.checkRead(workspaceGuard, getPath(input), context.permissions());
     }
 
     private String readAndNormalize(List<String> lines, int from, int to) {
@@ -105,12 +117,12 @@ public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
     }
 
     public record Input(@ToolParam(description = "Path to the file, relative to the project root")
-                        String filePath,
+                        String path,
 
                         @ToolParam(required = false, description = "1-based line number to start from")
                         Integer offset,
 
                         @ToolParam(required = false, description = "How many lines to read, default 2000")
-                        Integer limit) {
+                        Integer limit) implements Pathable {
     }
 }

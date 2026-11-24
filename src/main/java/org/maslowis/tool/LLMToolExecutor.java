@@ -2,6 +2,9 @@ package org.maslowis.tool;
 
 import org.maslowis.agent.ContentUtils;
 import org.maslowis.event.AgentEvent;
+import org.maslowis.permission.PermissionService;
+import org.maslowis.permission.entries.PermissionBehavior;
+import org.maslowis.tool.context.LLMToolContext;
 import org.springframework.ai.util.JsonHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -17,11 +20,16 @@ import java.util.Map;
 public class LLMToolExecutor {
 
     private final ApplicationEventPublisher eventPublisher;
+    private final LLMToolContext toolContext;
+    private final PermissionService permissionService;
     private final Map<String, LLMTool<?>> tools = new LinkedHashMap<>();
     private final JsonHelper json = new JsonHelper();
 
     @Autowired
-    public LLMToolExecutor(List<LLMTool<?>> tools, ApplicationEventPublisher eventPublisher) {
+    public LLMToolExecutor(List<LLMTool<?>> tools,
+                           ApplicationEventPublisher eventPublisher,
+                           LLMToolContext toolContext,
+                           PermissionService permissionService) {
         for (LLMTool<?> tool : tools) {
             var existed = this.tools.put(tool.name(), tool);
             if (existed != null) {
@@ -30,6 +38,8 @@ public class LLMToolExecutor {
             }
         }
         this.eventPublisher = eventPublisher;
+        this.toolContext = toolContext;
+        this.permissionService = permissionService;
     }
 
     public List<LLMTool<?>> tools() {
@@ -56,8 +66,8 @@ public class LLMToolExecutor {
 
     private <I> String normalizeInput(LLMTool<I> tool, String toolInput) {
         try {
-            var normalized = json.fromJson(toolInput, tool.inputType());
-            return normalized == null ? "" : tool.printInput(normalized);
+            var input = json.fromJson(toolInput, tool.inputType());
+            return input == null ? "" : ContentUtils.preview(tool.printInput(input));
         } catch (Exception e) {
             return "Invalid arguments %s for tool %s: %s".formatted(toolInput, tool.name(), e.getMessage());
         }
@@ -72,6 +82,11 @@ public class LLMToolExecutor {
         }
 
         try {
+            var decision = permissionService.authorize(tool, input, toolContext);
+
+            if (decision.behavior() != PermissionBehavior.ALLOW)
+                return LLMToolResult.error("Call tool %s denied: %s".formatted(tool.name(), decision.reason()));
+
             return tool.call(input);
         } catch (Exception e) {
             return LLMToolResult.error("Error calling tool %s: %s %s".formatted(tool.name(), e.getClass().getSimpleName(), e.getMessage()));

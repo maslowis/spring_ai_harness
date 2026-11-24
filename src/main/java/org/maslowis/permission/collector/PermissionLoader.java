@@ -59,6 +59,8 @@ public class PermissionLoader extends PermissionCollector {
 
     private static void addRules(List<PermissionEntry> out, List<String> values, PermissionBehavior behavior, PermissionSource source) {
         // Разбираем Tool(pattern), сохраняем тип и источник.
-        for (String line : values) out.add(new PermissionEntry(PermissionRule.parse(line), behavior, source));
+        for (String line : values) {
+            out.add(new PermissionEntry(PermissionRule.parse(line), behavior, source));
+        }
     }
 }

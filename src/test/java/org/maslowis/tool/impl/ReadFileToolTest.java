@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.maslowis.tool.context.LLMToolContext;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
-import org.maslowis.tool.impl.ReadFileTool;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,7 +43,7 @@ class ReadFileToolTest {
 
     @Test
     void name_isRead() {
-        assertThat(tool.name()).isEqualTo("read_file");
+        assertThat(tool.name()).isEqualTo("ReadFile");
     }
 
     @Test

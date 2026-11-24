@@ -2,9 +2,12 @@ package org.maslowis.tool.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.maslowis.agent.ContentUtils;
+import org.maslowis.permission.entries.PermissionDecision;
 import org.maslowis.tool.IgnoredFiles;
 import org.maslowis.tool.LLMToolBase;
 import org.maslowis.tool.LLMToolResult;
+import org.maslowis.tool.context.LLMToolContext;
+import org.maslowis.tool.guard.PathInspector;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +33,7 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
 
     @Override
     public String name() {
-        return "grep";
+        return "Grep";
     }
 
     @Override
@@ -95,6 +98,16 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
             case COUNT -> renderCounts(files, regex, input.pattern);
             case CONTENT -> renderContent(files, regex, input.pattern);
         };
+    }
+
+    @Override
+    public boolean isReadOnly() {
+        return true;
+    }
+
+    @Override
+    public PermissionDecision checkPermissions(Input input, LLMToolContext context) {
+        return PathInspector.checkRead(workspaceGuard, getPath(input), context.permissions());
     }
 
     private LLMToolResult renderContent(List<Path> files, Pattern regex, String pattern) {
@@ -194,7 +207,7 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
                         OutputMode outputMode,
 
                         @ToolParam(required = false, description = "Case insensitive search")
-                        Boolean ignoreCase) {
+                        Boolean ignoreCase) implements Pathable {
 
     }
 

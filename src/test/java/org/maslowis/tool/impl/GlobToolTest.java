@@ -48,7 +48,7 @@ class GlobToolTest {
 
     @Test
     void name_isGlob() {
-        assertThat(tool.name()).isEqualTo("glob");
+        assertThat(tool.name()).isEqualTo("Glob");
     }
 
     @Test

@@ -8,7 +8,7 @@ import java.util.List;
 
 @ConfigurationProperties("harness.permission")
 public record PermissionProperties( // Режим по умолчанию, если application.yaml не задал свой.
-                                    @DefaultValue("ACCEPT_EDITS") PermissionMode mode,
+                                    @DefaultValue("DEFAULT") PermissionMode mode,
                                     // Строки разрешающих правил: например Bash(git status).
                                     @DefaultValue({}) List<String> allow,
                                     // Запреты: например Read(.env). Они сильнее разрешений любого источника.

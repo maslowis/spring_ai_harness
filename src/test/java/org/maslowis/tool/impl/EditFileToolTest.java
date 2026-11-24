@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.maslowis.tool.context.LLMToolContext;
 import org.maslowis.tool.guard.WorkspaceGuard;
 import org.maslowis.tool.guard.WorkspaceViolationException;
-import org.maslowis.tool.impl.EditFileTool;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,10 +18,7 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EditFileToolTest {
@@ -52,7 +48,7 @@ class EditFileToolTest {
 
     @Test
     void name_isEdit() {
-        assertThat(tool.name()).isEqualTo("edit_file");
+        assertThat(tool.name()).isEqualTo("EditFile");
     }
 
     @Test
