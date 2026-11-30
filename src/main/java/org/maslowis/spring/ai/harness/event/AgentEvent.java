@@ -37,4 +37,7 @@ public sealed interface AgentEvent {
 
     record TodosUpdated(List<TodoItem> todos) implements AgentEvent {
     }
+
+    record ContextCompressed(String reason) implements AgentEvent {
+    }
 }

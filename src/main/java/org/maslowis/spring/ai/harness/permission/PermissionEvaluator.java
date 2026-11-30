@@ -45,15 +45,23 @@ public class PermissionEvaluator {
     public <I> PermissionDecision evaluate(LLMTool<I> tool, I input, LLMToolContext permissionContext) {
         LLMToolPermissionContext settings = permissionContext.permissions();
         PermissionEntry deny = settings.wholeToolRule(tool.name(), PermissionBehavior.DENY);
-        if (deny != null) return PermissionDecision.deny("запрещено правилом " + deny.rule());
+        if (deny != null) {
+            return PermissionDecision.deny("запрещено правилом " + deny.rule());
+        }
 
         PermissionDecision fromTool = tool.checkPermissions(input, permissionContext);
-        if (fromTool.behavior() == PermissionBehavior.DENY) return fromTool;
+        if (fromTool.behavior() == PermissionBehavior.DENY) {
+            return fromTool;
+        }
 
         PermissionEntry ask = settings.wholeToolRule(tool.name(), PermissionBehavior.ASK);
-        if (ask != null) return PermissionDecision.askAlways("вопрос по правилу " + ask.rule());
+        if (ask != null) {
+            return PermissionDecision.askAlways("вопрос по правилу " + ask.rule());
+        }
 
-        if (fromTool.askAlways()) return fromTool;
+        if (fromTool.askAlways()) {
+            return fromTool;
+        }
 
         if (settings.mode() == PermissionMode.BYPASS_PERMISSIONS)
             return PermissionDecision.allow("режим bypassPermissions");

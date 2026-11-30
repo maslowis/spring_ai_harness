@@ -2,6 +2,7 @@ package org.maslowis.spring.ai.harness.agent;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.maslowis.spring.ai.harness.context.Compactor;
 import org.maslowis.spring.ai.harness.context.ContextManager;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.tool.LLMToolExecutor;
@@ -38,6 +39,7 @@ public class Agent {
     private final SpringToolCallbackAdapter toolCallbackAdapter;
     private final ContextManager context;
     private final TodoStore todos;
+    private final Compactor compactor;
     private final JsonHelper json = new JsonHelper();
 
     @PostConstruct
@@ -48,11 +50,13 @@ public class Agent {
     public String run(String userMessage) {
         eventPublisher.publishEvent(new AgentEvent.Request(userMessage));
         var startTime = Instant.now();
+        compactor.autocompact(conversation);
         conversation.addUserMessage(userMessage);
         todos.reminderAfterUserMessage().ifPresent(conversation::addSystemReminder);
         var maxTurns = agentProperties.maxTurns();
 
         for (var turn = 1; turn <= maxTurns; turn++) {
+            compactor.microcompact(conversation);
             var prompt = conversation.toPromptMessages();
             eventPublisher.publishEvent(new AgentEvent.CallChatModel(turn, prompt));
             var assistantMessage = callChatModel(prompt);

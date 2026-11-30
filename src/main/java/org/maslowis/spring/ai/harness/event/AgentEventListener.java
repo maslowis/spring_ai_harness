@@ -34,10 +34,10 @@ public class AgentEventListener {
         var tokens = TokenEstimator.estimate(sysPrompt + String.join("\n", chatHistory));
 
         Printer.printSecondLine("TURN: %d".formatted(event.turn()),
-                        "TOKEN: ~%d\nSYSTEM_PROMPT:\n%sCHAT_HISTORY:\n%s".formatted(tokens, sysPrompt, chatHistory.stream()
-                                                                                                                .map(ContentUtils::preview)
-                                                                                                                .collect(Collectors.joining("\n"))),
-                        AnsiColor.WHITE);
+                                "TOKEN: ~%d\nSYSTEM_PROMPT:\n%sCHAT_HISTORY:\n%s".formatted(tokens, sysPrompt, chatHistory.stream()
+                                                                                                                          .map(ContentUtils::preview)
+                                                                                                                          .collect(Collectors.joining("\n"))),
+                                AnsiColor.WHITE);
     }
 
     @EventListener(AgentEvent.Answer.class)
@@ -53,8 +53,8 @@ public class AgentEventListener {
     @EventListener(AgentEvent.RoundLimitReached.class)
     public void onAgentRoundFailed(AgentEvent.RoundLimitReached event) {
         Printer.printFirstLine("ROUND: failed",
-                       "reached max tuns %d in %d ms".formatted(event.maxTurns(), event.duration().toMillis()),
-                       AnsiColor.RED);
+                               "reached max tuns %d in %d ms".formatted(event.maxTurns(), event.duration().toMillis()),
+                               AnsiColor.RED);
 
     }
 
@@ -66,18 +66,22 @@ public class AgentEventListener {
     @EventListener(AgentEvent.ToolCallEnd.class)
     public void onAgentToolCallEnd(AgentEvent.ToolCallEnd event) {
         Printer.printSecondLine("TOOL: %s".formatted(event.toolName()),
-                        "call_id: %s\nout: %s\nin %d ms".formatted(event.callId(), event.preview(), event.duration().toMillis()),
-                        event.error() ? AnsiColor.RED : AnsiColor.YELLOW);
+                                "call_id: %s\nout: %s\nin %d ms".formatted(event.callId(), event.preview(), event.duration().toMillis()),
+                                event.error() ? AnsiColor.RED : AnsiColor.YELLOW);
 
     }
 
-    /** PermissionGate прислал событие о вопросе. Hud показывает сообщение; ответ читает консоль. */
+    /**
+     * PermissionGate прислал событие о вопросе. Hud показывает сообщение; ответ читает консоль.
+     */
     @EventListener
     public void onPermissionRequested(AgentEvent.PermissionRequested event) {
         Printer.showPermissionRequested(event.toolName(), event.target(), event.reason());
     }
 
-    /** PermissionGate прислал ответ: при согласии Hud показывает ARMED, при отказе — сообщение об отказе. */
+    /**
+     * PermissionGate прислал ответ: при согласии Hud показывает ARMED, при отказе — сообщение об отказе.
+     */
     @EventListener
     public void onPermissionResolved(AgentEvent.PermissionResolved event) {
         Printer.showPermissionResolved(event.toolName(), event.granted());
@@ -86,5 +90,10 @@ public class AgentEventListener {
     @EventListener
     public void onTodosUpdated(AgentEvent.TodosUpdated event) {
         Printer.showTodos(event.todos());
+    }
+
+    @EventListener
+    public void onContextChanged(AgentEvent.ContextCompressed event) {
+        Printer.printFirstLine("CONTEXT", "Compressed: %s\n".formatted(event.reason()), AnsiColor.YELLOW);
     }
 }

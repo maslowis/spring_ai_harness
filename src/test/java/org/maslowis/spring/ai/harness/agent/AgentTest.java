@@ -3,6 +3,7 @@ package org.maslowis.spring.ai.harness.agent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.maslowis.spring.ai.harness.context.Compactor;
 import org.maslowis.spring.ai.harness.context.ContextManager;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.tool.LLMToolExecutor;
@@ -62,6 +63,9 @@ class AgentTest {
     @Mock
     private TodoStore todoStore;
 
+    @Mock
+    private Compactor compactor;
+
     private Agent agent;
 
     @BeforeEach
@@ -73,7 +77,8 @@ class AgentTest {
                 toolExecutor,
                 toolCallbackAdapter,
                 contextManager,
-                todoStore
+                todoStore,
+                compactor
         );
 
         // Conversation is created internally by Agent, so replace it with a mock.

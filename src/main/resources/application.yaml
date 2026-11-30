@@ -18,7 +18,7 @@ spring:
         think: false
         temperature: 0.2
         model: qwen3.5:4b
-        num-ctx: 16384
+        num-ctx: 8192
 #  ai:
 #    gigachat:
 #      auth:
@@ -39,7 +39,7 @@ logging:
 
 harness:
   agent:
-    max-turns: 20
+    max-turns: 30
     workspace-root: .
     personality-enabled: false
   permission:

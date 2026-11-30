@@ -25,6 +25,7 @@ public class SystemPromptBuilder {
         sections.add(actionsWithCare());
         sections.add(usingYourTools());
         sections.add(toneAndStyle());
+        sections.add(resultsGetCleared());
         if (agentProperties.personalityEnabled()) sections.add(personality());
         sections.addAll(dynamicContext);
         return String.join("\n\n", sections);
@@ -95,6 +96,18 @@ public class SystemPromptBuilder {
                - Be brief. Lead with the answer.
                - When referring to code, use the file_path:line_number format.
                - Only use emojis if the user asks for them.""";
+    }
+
+    private String resultsGetCleared() {
+        return """
+               # Function result clearing
+               Old tool results are automatically cleared from context to free up space.
+               The %d most recent results are always kept.
+               - When a tool result matters, write the important part into your reply as you go.
+                 The result itself may be gone by the next step.
+               - A cleared result reads "%s". If you need that content again,
+                 read the file again — do not search for it a second time."""
+                .formatted(Compactor.KEEP_RECENT_RESULTS, Compactor.CLEARED);
     }
 
     private String personality() {
