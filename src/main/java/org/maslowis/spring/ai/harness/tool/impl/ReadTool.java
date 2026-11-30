@@ -20,7 +20,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
+public class ReadTool extends LLMToolBase<ReadTool.Input> {
 
     public static final int DEFAULT_LIMIT = 2000;
     private static final int MAX_LINE_LENGTH = 2000;
@@ -30,7 +30,7 @@ public class ReadFileTool extends LLMToolBase<ReadFileTool.Input> {
 
     @Override
     public String name() {
-        return "ReadFile";
+        return "Read";
     }
 
     @Override

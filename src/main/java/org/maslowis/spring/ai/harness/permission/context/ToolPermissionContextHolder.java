@@ -37,10 +37,10 @@ public class ToolPermissionContextHolder {
             }
             case PermissionUpdate.Rule added -> {
                 if (added.destination() != PermissionSource.SESSION && added.destination() != PermissionSource.LOCAL) {
-                    throw new IllegalArgumentException("на диск сохраняем только правило в local");
+                    throw new IllegalArgumentException("only save rule to local");
                 }
                 var entry = new PermissionEntry(added.rule(), added.behavior(), added.destination());
-                // Сначала файл: сбой записи не должен опубликовать постоянное согласие.
+                // First the file: write failure should not publish permanent consent.
                 if (added.destination() == PermissionSource.LOCAL) updater.saveLocalRule(entry);
                 if (current.ruleEntries().contains(entry)) return;
                 var rules = new ArrayList<>(current.ruleEntries());

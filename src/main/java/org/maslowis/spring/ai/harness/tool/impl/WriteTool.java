@@ -20,14 +20,14 @@ import static org.maslowis.spring.ai.harness.agent.ContentUtils.isBlank;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class WriteFileTool extends LLMToolBase<WriteFileTool.Input> {
+public class WriteTool extends LLMToolBase<WriteTool.Input> {
 
     private final WorkspaceGuard workspaceGuard;
     private final LLMToolContext context;
 
     @Override
     public String name() {
-        return "WriteFile";
+        return "Write";
     }
 
     @Override

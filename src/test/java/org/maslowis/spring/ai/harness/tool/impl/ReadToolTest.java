@@ -21,7 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ReadFileToolTest {
+class ReadToolTest {
 
     @TempDir
     Path tempDir;
@@ -32,18 +32,18 @@ class ReadFileToolTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private LLMToolContext context;
 
-    private ReadFileTool tool;
+    private ReadTool tool;
 
     @BeforeEach
     void setUp() {
-        tool = new ReadFileTool(workspaceGuard, context);
+        tool = new ReadTool(workspaceGuard, context);
     }
 
     // ---------- Метаданные ----------
 
     @Test
     void name_isRead() {
-        assertThat(tool.name()).isEqualTo("ReadFile");
+        assertThat(tool.name()).isEqualTo("Read");
     }
 
     @Test
@@ -56,7 +56,7 @@ class ReadFileToolTest {
 
     @Test
     void inputType_returnsInputRecord() {
-        assertThat(tool.inputType()).isEqualTo(ReadFileTool.Input.class);
+        assertThat(tool.inputType()).isEqualTo(ReadTool.Input.class);
     }
 
     // ---------- Ошибки ----------
@@ -66,7 +66,7 @@ class ReadFileToolTest {
         when(workspaceGuard.resolve(anyString()))
                 .thenThrow(new WorkspaceViolationException("outside workspace"));
 
-        var result = tool.call(new ReadFileTool.Input("../etc/passwd", null, null));
+        var result = tool.call(new ReadTool.Input("../etc/passwd", null, null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content())
@@ -79,7 +79,7 @@ class ReadFileToolTest {
         var missing = tempDir.resolve("nope.txt");
         when(workspaceGuard.resolve("nope.txt")).thenReturn(missing);
 
-        var result = tool.call(new ReadFileTool.Input("nope.txt", null, null));
+        var result = tool.call(new ReadTool.Input("nope.txt", null, null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content())
@@ -93,7 +93,7 @@ class ReadFileToolTest {
         Files.createDirectory(dir);
         when(workspaceGuard.resolve("folder")).thenReturn(dir);
 
-        var result = tool.call(new ReadFileTool.Input("folder", null, null));
+        var result = tool.call(new ReadTool.Input("folder", null, null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).contains("It is not a text file, it is a folder.");
@@ -105,7 +105,7 @@ class ReadFileToolTest {
         Files.write(file, new byte[]{(byte) 0xFF, (byte) 0xFE, (byte) 0xFD});
         when(workspaceGuard.resolve("binary.bin")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("binary.bin", null, null));
+        var result = tool.call(new ReadTool.Input("binary.bin", null, null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).contains("Not a text file");
@@ -119,7 +119,7 @@ class ReadFileToolTest {
         Files.createFile(file);
         when(workspaceGuard.resolve("empty.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("empty.txt", null, null));
+        var result = tool.call(new ReadTool.Input("empty.txt", null, null));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEqualTo("File is empty");
@@ -133,7 +133,7 @@ class ReadFileToolTest {
         Files.writeString(file, "hello\nworld\nfoo\n");
         when(workspaceGuard.resolve("greetings.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("greetings.txt", null, null));
+        var result = tool.call(new ReadTool.Input("greetings.txt", null, null));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEqualTo("1\thello\n2\tworld\n3\tfoo\n");
@@ -145,7 +145,7 @@ class ReadFileToolTest {
         Files.writeString(file, "a\nb\nc\nd\ne\n");
         when(workspaceGuard.resolve("five.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("five.txt", 2, 2));
+        var result = tool.call(new ReadTool.Input("five.txt", 2, 2));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content())
@@ -159,7 +159,7 @@ class ReadFileToolTest {
         Files.writeString(file, "a\nb\nc\nd\ne\n");
         when(workspaceGuard.resolve("five.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("five.txt", 4, null));
+        var result = tool.call(new ReadTool.Input("five.txt", 4, null));
 
         assertThat(result.content()).isEqualTo("4\td\n5\te\n");
     }
@@ -170,7 +170,7 @@ class ReadFileToolTest {
         Files.writeString(file, "a\nb\nc\n");
         when(workspaceGuard.resolve("three.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("three.txt", -5, 2));
+        var result = tool.call(new ReadTool.Input("three.txt", -5, 2));
 
         assertThat(result.content()).startsWith("1\ta\n2\tb\n");
     }
@@ -185,7 +185,7 @@ class ReadFileToolTest {
         Files.writeString(file, sb.toString());
         when(workspaceGuard.resolve("big.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("big.txt", null, null));
+        var result = tool.call(new ReadTool.Input("big.txt", null, null));
 
         assertThat(result.content())
                 .contains("1\tline1")
@@ -203,7 +203,7 @@ class ReadFileToolTest {
         Files.writeString(file, longLine);
         when(workspaceGuard.resolve("long.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("long.txt", null, null));
+        var result = tool.call(new ReadTool.Input("long.txt", null, null));
 
         var expected = "1\t" + "x".repeat(2000) + "... (line is cut off)\n";
         assertThat(result.content()).isEqualTo(expected);
@@ -216,7 +216,7 @@ class ReadFileToolTest {
         Files.writeString(file, line);
         when(workspaceGuard.resolve("edge.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("edge.txt", null, null));
+        var result = tool.call(new ReadTool.Input("edge.txt", null, null));
 
         assertThat(result.content()).isEqualTo("1\t" + line + "\n");
     }
@@ -231,7 +231,7 @@ class ReadFileToolTest {
         Files.writeString(file, sb.toString());
         when(workspaceGuard.resolve("ten.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("ten.txt", 1, 3));
+        var result = tool.call(new ReadTool.Input("ten.txt", 1, 3));
 
         assertThat(result.content())
                 .startsWith("1\tline0\n2\tline1\n3\tline2\n")
@@ -244,7 +244,7 @@ class ReadFileToolTest {
         Files.writeString(file, "a\nb\n");
         when(workspaceGuard.resolve("two.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("two.txt", null, null));
+        var result = tool.call(new ReadTool.Input("two.txt", null, null));
 
         assertThat(result.content())
                 .isEqualTo("1\ta\n2\tb\n")
@@ -257,7 +257,7 @@ class ReadFileToolTest {
         Files.writeString(file, "a\nb\n");
         when(workspaceGuard.resolve("short.txt")).thenReturn(file);
 
-        var result = tool.call(new ReadFileTool.Input("short.txt", 10, 5));
+        var result = tool.call(new ReadTool.Input("short.txt", 10, 5));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEmpty();
@@ -271,7 +271,7 @@ class ReadFileToolTest {
         Files.writeString(file, "data\n");
         when(workspaceGuard.resolve("state.txt")).thenReturn(file);
 
-        tool.call(new ReadFileTool.Input("state.txt", null, null));
+        tool.call(new ReadTool.Input("state.txt", null, null));
 
         verify(context.fileStateCache()).save(file);
     }

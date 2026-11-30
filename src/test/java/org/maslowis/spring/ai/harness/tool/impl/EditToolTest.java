@@ -21,7 +21,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class EditFileToolTest {
+class EditToolTest {
 
     @TempDir
     Path tempDir;
@@ -32,11 +32,11 @@ class EditFileToolTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private LLMToolContext context;
 
-    private EditFileTool tool;
+    private EditTool tool;
 
     @BeforeEach
     void setUp() {
-        tool = new EditFileTool(workspaceGuard, context);
+        tool = new EditTool(workspaceGuard, context);
 
         lenient().when(workspaceGuard.resolve(anyString())).thenAnswer(inv ->
                                                                                tempDir.resolve((String) inv.getArgument(0)).normalize());
@@ -48,7 +48,7 @@ class EditFileToolTest {
 
     @Test
     void name_isEdit() {
-        assertThat(tool.name()).isEqualTo("EditFile");
+        assertThat(tool.name()).isEqualTo("Edit");
     }
 
     @Test
@@ -61,7 +61,7 @@ class EditFileToolTest {
 
     @Test
     void inputType_returnsInputRecord() {
-        assertThat(tool.inputType()).isEqualTo(EditFileTool.Input.class);
+        assertThat(tool.inputType()).isEqualTo(EditTool.Input.class);
     }
 
     @Test
@@ -81,7 +81,7 @@ class EditFileToolTest {
 
     @Test
     void call_withBlankFilePath_returnsError() {
-        var result = tool.call(new EditFileTool.Input("   ", "a", "b", null));
+        var result = tool.call(new EditTool.Input("   ", "a", "b", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("File path is empty");
@@ -89,7 +89,7 @@ class EditFileToolTest {
 
     @Test
     void call_withNullOldString_returnsError() {
-        var result = tool.call(new EditFileTool.Input("f.txt", null, "b", null));
+        var result = tool.call(new EditTool.Input("f.txt", null, "b", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("oldString or newString must be not empty");
@@ -97,7 +97,7 @@ class EditFileToolTest {
 
     @Test
     void call_withNullNewString_returnsError() {
-        var result = tool.call(new EditFileTool.Input("f.txt", "a", null, null));
+        var result = tool.call(new EditTool.Input("f.txt", "a", null, null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("oldString or newString must be not empty");
@@ -105,7 +105,7 @@ class EditFileToolTest {
 
     @Test
     void call_whenOldEqualsNew_returnsError() {
-        var result = tool.call(new EditFileTool.Input("f.txt", "same", "same", null));
+        var result = tool.call(new EditTool.Input("f.txt", "same", "same", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("oldString and newString must be not equals");
@@ -118,7 +118,7 @@ class EditFileToolTest {
         when(workspaceGuard.resolve("bad"))
                 .thenThrow(new WorkspaceViolationException("outside workspace"));
 
-        var result = tool.call(new EditFileTool.Input("bad", "a", "b", null));
+        var result = tool.call(new EditTool.Input("bad", "a", "b", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content())
@@ -128,7 +128,7 @@ class EditFileToolTest {
 
     @Test
     void call_whenFileDoesNotExist_returnsError() {
-        var result = tool.call(new EditFileTool.Input("nope.txt", "a", "b", null));
+        var result = tool.call(new EditTool.Input("nope.txt", "a", "b", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("File not found: nope.txt");
@@ -138,7 +138,7 @@ class EditFileToolTest {
     void call_whenPathIsDirectory_returnsError() throws IOException {
         Files.createDirectory(tempDir.resolve("folder"));
 
-        var result = tool.call(new EditFileTool.Input("folder", "a", "b", null));
+        var result = tool.call(new EditTool.Input("folder", "a", "b", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).contains("it is folder, it is not file.");
@@ -153,7 +153,7 @@ class EditFileToolTest {
         when(context.fileStateCache().whyFileNotEditable(file))
                 .thenReturn("File was not read yet, call read_file first");
 
-        var result = tool.call(new EditFileTool.Input("locked.txt", "hello", "bye", null));
+        var result = tool.call(new EditTool.Input("locked.txt", "hello", "bye", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).isEqualTo("File was not read yet, call read_file first");
@@ -168,7 +168,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("a.txt");
         Files.writeString(file, "hello world");
 
-        var result = tool.call(new EditFileTool.Input("a.txt", "missing", "x", null));
+        var result = tool.call(new EditTool.Input("a.txt", "missing", "x", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content())
@@ -185,7 +185,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("dup.txt");
         Files.writeString(file, "foo\nfoo\nfoo\n");
 
-        var result = tool.call(new EditFileTool.Input("dup.txt", "foo", "bar", null));
+        var result = tool.call(new EditTool.Input("dup.txt", "foo", "bar", null));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content())
@@ -200,7 +200,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("dup.txt");
         Files.writeString(file, "x x x");
 
-        var result = tool.call(new EditFileTool.Input("dup.txt", "x", "y", false));
+        var result = tool.call(new EditTool.Input("dup.txt", "x", "y", false));
 
         assertThat(result.error()).isTrue();
         assertThat(result.content()).contains("occurs 3 times");
@@ -214,7 +214,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("dup.txt");
         Files.writeString(file, "foo foo foo");
 
-        var result = tool.call(new EditFileTool.Input("dup.txt", "foo", "bar", true));
+        var result = tool.call(new EditTool.Input("dup.txt", "foo", "bar", true));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEqualTo("Replaced in dup.txt, occurrences: 3");
@@ -229,7 +229,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("one.txt");
         Files.writeString(file, "hello world");
 
-        var result = tool.call(new EditFileTool.Input("one.txt", "world", "there", null));
+        var result = tool.call(new EditTool.Input("one.txt", "world", "there", null));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEqualTo("Replaced in one.txt, occurrences: 1");
@@ -242,7 +242,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("one.txt");
         Files.writeString(file, "abc");
 
-        var result = tool.call(new EditFileTool.Input("one.txt", "b", "X", true));
+        var result = tool.call(new EditTool.Input("one.txt", "b", "X", true));
 
         assertThat(result.error()).isFalse();
         assertThat(result.content()).isEqualTo("Replaced in one.txt, occurrences: 1");
@@ -256,7 +256,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("del.txt");
         Files.writeString(file, "keepREMOVEkeep");
 
-        var result = tool.call(new EditFileTool.Input("del.txt", "REMOVE", "", null));
+        var result = tool.call(new EditTool.Input("del.txt", "REMOVE", "", null));
 
         assertThat(result.error()).isFalse();
         assertThat(Files.readString(file)).isEqualTo("keepkeep");
@@ -268,7 +268,7 @@ class EditFileToolTest {
         var original = "line1\n    indented\nline3\n";
         Files.writeString(file, original);
 
-        var result = tool.call(new EditFileTool.Input("multi.txt", "    indented", "  changed", null));
+        var result = tool.call(new EditTool.Input("multi.txt", "    indented", "  changed", null));
 
         assertThat(result.error()).isFalse();
         assertThat(Files.readString(file)).isEqualTo("line1\n  changed\nline3\n");
@@ -279,7 +279,7 @@ class EditFileToolTest {
         var file = tempDir.resolve("multi.txt");
         Files.writeString(file, "a\nb\nc\n");
 
-        var result = tool.call(new EditFileTool.Input("multi.txt", "a\nb", "A\nB", null));
+        var result = tool.call(new EditTool.Input("multi.txt", "a\nb", "A\nB", null));
 
         assertThat(result.error()).isFalse();
         assertThat(Files.readString(file)).isEqualTo("A\nB\nc\n");

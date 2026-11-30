@@ -19,14 +19,14 @@ import java.nio.file.Path;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class EditFileTool extends LLMToolBase<EditFileTool.Input> {
+public class EditTool extends LLMToolBase<EditTool.Input> {
 
     private final WorkspaceGuard workspaceGuard;
     private final LLMToolContext context;
 
     @Override
     public String name() {
-        return "EditFile";
+        return "Edit";
     }
 
     @Override

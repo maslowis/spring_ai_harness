@@ -8,9 +8,6 @@ import org.maslowis.spring.ai.harness.permission.entries.PermissionUpdate;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -18,16 +15,6 @@ import java.util.stream.Collectors;
 @Component
 @Profile("!test")
 public class ConsolePermissionPrompt implements PermissionPrompt {
-    private final BufferedReader input;
-
-    public ConsolePermissionPrompt() {
-        // Рабочий диалог читает UTF-8 из stdin; второй конструктор позволяет тестам подставить строки.
-        this(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)));
-    }
-
-    ConsolePermissionPrompt(BufferedReader input) {
-        this.input = input;
-    }
 
     @Override
     public Answer ask(String toolName, String target, PermissionDecision decision) {
@@ -43,7 +30,7 @@ public class ConsolePermissionPrompt implements PermissionPrompt {
     }
 
     /**
-     * Строка для человека: что изменится и надолго ли.
+     * Message for the user: what will change and how long it will last.
      */
     static String describe(PermissionUpdate update) {
         String scope = update.destination() == PermissionSource.SESSION
@@ -56,7 +43,7 @@ public class ConsolePermissionPrompt implements PermissionPrompt {
     }
 
     /**
-     * Неизвестное слово, пустая строка, отсутствие ввода и n означают отказ.
+     * Unknown word, empty string, no input and [n] mean denial.
      */
     static PermissionPrompt.Answer parse(@Nullable String line) {
         if (line == null) return PermissionPrompt.Answer.DENY;
