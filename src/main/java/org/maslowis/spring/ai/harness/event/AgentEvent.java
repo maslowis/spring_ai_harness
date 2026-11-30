@@ -1,5 +1,6 @@
 package org.maslowis.spring.ai.harness.event;
 
+import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
 import org.springframework.ai.chat.messages.Message;
 
 import java.time.Duration;
@@ -28,9 +29,12 @@ public sealed interface AgentEvent {
     record CallChatModel(int turn, List<Message> prompt) implements AgentEvent {
     }
 
-    record PermissionResolved(String name, boolean granted) implements AgentEvent {
+    record PermissionResolved(String toolName, boolean granted) implements AgentEvent {
     }
 
-    record PermissionRequested(String name, String target, String reason) implements AgentEvent {
+    record PermissionRequested(String toolName, String target, String reason) implements AgentEvent {
+    }
+
+    record TodosUpdated(List<TodoItem> todos) implements AgentEvent {
     }
 }

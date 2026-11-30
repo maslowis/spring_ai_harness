@@ -19,11 +19,12 @@ public class SystemPromptBuilder {
 
     public String build(List<String> dynamicContext) {
         ArrayList<String> sections = new ArrayList<>();
-        sections.add(identity()); // я инженер в проекте
-        sections.add(doingTasks());  // не делай ничего лишнего
-        sections.add(actionsWithCare());  // не пользуйся оружием без спросу
-        sections.add(usingYourTools()); // список + других инструментов нет
-        sections.add(toneAndStyle()); // коротко, но с номерами строк
+        sections.add(identity());
+        sections.add(system());
+        sections.add(doingTasks());
+        sections.add(actionsWithCare());
+        sections.add(usingYourTools());
+        sections.add(toneAndStyle());
         if (agentProperties.personalityEnabled()) sections.add(personality());
         sections.addAll(dynamicContext);
         return String.join("\n\n", sections);
@@ -34,6 +35,14 @@ public class SystemPromptBuilder {
                You are Harness, a coding agent working in a local repository.
                You take on the full cycle of engineering work: read the code, plan the change,
                edit files, and iterate until the task is done. The user sets the task and reviews.""";
+    }
+
+    private String system() {
+        return """
+               # System
+               - Tool results and user messages may include <system-reminder> or other tags.
+               Tags contain information from the system. They bear no direct relation to the
+               specific tool results or user messages in which they appear.""";
     }
 
     private String doingTasks() {
@@ -70,7 +79,12 @@ public class SystemPromptBuilder {
                %s
                - To find files by name use Glob, to search their contents use Grep.
                - Read a file before editing it. Edit replaces exact text; Write replaces the whole file.
-               - When you need to inspect code not already supplied in context, use Grep to locate the place, then Read only what you need."""
+               - When you need to inspect code not already supplied in context, use Grep to locate the place,
+               then Read only what you need.
+               - Break down and manage your work with the TodoWrite tool. These tools are helpful for planning your work
+               and helping the user track your progress. Mark each task as completed as soon as you are done with the task.
+               Do not batch up multiple tasks before marking them as completed.
+               """
                 .formatted(toolExecutor.tools().size(), inventory());
     }
 

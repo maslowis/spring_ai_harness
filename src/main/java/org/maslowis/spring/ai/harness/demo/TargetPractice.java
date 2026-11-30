@@ -10,8 +10,6 @@ public class TargetPractice {
      * @return имя пакета через точки
      */
     public static SourceLocation packageOf(String sourcePath) {
-        String className = sourcePath.substring(sourcePath.lastIndexOf('/') + 1, sourcePath.length() - 4);
-        String packageName = sourcePath.substring(0, sourcePath.lastIndexOf('/'));
-        return new SourceLocation(packageName, className);
+        return null;
     }
 }

@@ -8,6 +8,7 @@ import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.tool.LLMToolExecutor;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
 import org.maslowis.spring.ai.harness.tool.SpringToolCallbackAdapter;
+import org.maslowis.spring.ai.harness.tool.context.TodoStore;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,6 +59,9 @@ class AgentTest {
     @Mock
     private ContextManager contextManager;
 
+    @Mock
+    private TodoStore todoStore;
+
     private Agent agent;
 
     @BeforeEach
@@ -68,7 +72,8 @@ class AgentTest {
                 agentProperties,
                 toolExecutor,
                 toolCallbackAdapter,
-                contextManager
+                contextManager,
+                todoStore
         );
 
         // Conversation is created internally by Agent, so replace it with a mock.

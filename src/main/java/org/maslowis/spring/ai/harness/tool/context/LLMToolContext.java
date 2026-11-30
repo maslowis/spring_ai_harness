@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 public class LLMToolContext {
     private final FileStateCache fileStateCache;
     private final ToolPermissionContextHolder toolPermissionContext;
+    private final TodoStore todoStore;
 
     public FileStateCache fileStateCache() {
         return fileStateCache;
@@ -18,5 +19,9 @@ public class LLMToolContext {
 
     public LLMToolPermissionContext permissions() {
         return toolPermissionContext.snapshot();
+    }
+
+    public TodoStore todos() {
+        return todoStore;
     }
 }

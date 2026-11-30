@@ -26,6 +26,10 @@ public class Conversation {
         messages.add(assistantMessage);
     }
 
+    public void addSystemReminder(String text) {
+        messages.add(new UserMessage("<system-reminder>\n" + text + "\n</system-reminder>"));
+    }
+
     public void addToolResponseMessage(ToolResponseMessage toolResponseMessage) {
         messages.add(toolResponseMessage);
     }

@@ -6,6 +6,7 @@ import org.maslowis.spring.ai.harness.context.ContextManager;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.tool.LLMToolExecutor;
 import org.maslowis.spring.ai.harness.tool.SpringToolCallbackAdapter;
+import org.maslowis.spring.ai.harness.tool.context.TodoStore;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -36,6 +37,7 @@ public class Agent {
     private final LLMToolExecutor toolExecutor;
     private final SpringToolCallbackAdapter toolCallbackAdapter;
     private final ContextManager context;
+    private final TodoStore todos;
     private final JsonHelper json = new JsonHelper();
 
     @PostConstruct
@@ -47,6 +49,7 @@ public class Agent {
         eventPublisher.publishEvent(new AgentEvent.Request(userMessage));
         var startTime = Instant.now();
         conversation.addUserMessage(userMessage);
+        todos.reminderAfterUserMessage().ifPresent(conversation::addSystemReminder);
         var maxTurns = agentProperties.maxTurns();
 
         for (var turn = 1; turn <= maxTurns; turn++) {
@@ -63,6 +66,7 @@ public class Agent {
 
             var toolResponseMessage = callTools(assistantMessage.getToolCalls());
             conversation.addToolResponseMessage(toolResponseMessage);
+            todos.reminderAfterToolResults().ifPresent(conversation::addSystemReminder);
         }
         eventPublisher.publishEvent(new AgentEvent.RoundLimitReached(maxTurns, Duration.between(startTime, Instant.now())));
 
@@ -74,6 +78,7 @@ public class Agent {
 
         for (AssistantMessage.ToolCall toolCall : toolCalls) {
             var toolResult = toolExecutor.execute(toolCall.name(), toolCall.id(), toolCall.arguments());
+            todos.countToolResult(toolCall.arguments(), toolResult);
             toolResponses.add(new ToolResponseMessage.ToolResponse(toolCall.id(), toolCall.name(), json.toJson(toolResult)));
         }
 
