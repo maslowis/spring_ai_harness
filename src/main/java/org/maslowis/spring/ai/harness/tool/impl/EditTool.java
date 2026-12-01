@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -84,7 +85,7 @@ public class EditTool extends LLMToolBase<EditTool.Input> {
         }
         String diskContent;
         try {
-            diskContent = Files.readString(file);
+            diskContent = Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
             return LLMToolResult.error("File %s read error %s".formatted(input.path, e.getMessage()));
         }

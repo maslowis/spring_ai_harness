@@ -92,13 +92,16 @@ public class TodoWriteTool extends LLMToolBase<TodoWriteTool.Input> {
     }
 
     private @Nullable String findProblem(@Nullable List<TodoItem> todos) {
-        if (todos == null) return "не передан список задач";
+        if (todos == null) return "task list not passed";
         for (TodoItem item : todos) {
             if (item == null || item.content() == null || item.content().isBlank()) {
-                return "у задачи пустое поле content";
+                return "task has empty content field";
             }
             if (item.status() == null) {
-                return "у задачи '%s' не указан status".formatted(item.content());
+                return "status not specified for task '%s'".formatted(item.content());
+            }
+            if (item.activeForm() == null || item.activeForm().isBlank()) {
+                return "task '%s' has empty activeForm field".formatted(item.content());
             }
         }
         return null;

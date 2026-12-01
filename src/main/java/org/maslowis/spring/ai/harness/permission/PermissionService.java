@@ -31,12 +31,12 @@ public class PermissionService {
             permissionEvaluator.remember(decision.suggestions());
         }
         eventPublisher.publishEvent(new AgentEvent.PermissionResolved(tool.name(), granted));
-        // Сам Tool.call выполнит реестр, не Gate.
-        return granted ? PermissionDecision.allow("пользователь разрешил вызов") : PermissionDecision.deny("пользователь отказал в выполнении. Предложи другой способ");
+        // The Tool.call itself will execute the registry, not Gate.
+        return granted ? PermissionDecision.allow("user allowed the call") : PermissionDecision.deny("user refused execution. Suggest another way");
     }
 
     /**
-     * Реестр не предлагает модели Tool, который целиком запрещён. Запрет отдельного аргумента Tool не скрывает.
+     * The registry does not offer the model a Tool that is entirely denied. A ban on a specific Tool argument does not hide it.
      */
     public boolean isAvailable(LLMTool<?> tool, LLMToolContext context) {
         return permissionEvaluator.isAvailable(tool, context);

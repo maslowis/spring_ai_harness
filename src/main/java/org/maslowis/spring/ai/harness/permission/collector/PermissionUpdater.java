@@ -23,13 +23,13 @@ public class PermissionUpdater extends PermissionCollector {
 
     @Autowired
     public PermissionUpdater(PermissionProperties properties, WorkspaceGuard guard) {
-        // В рабочем приложении используем стандартные пути; тесты могут передать свои через второй конструктор.
+        // In a production app we use standard paths; tests can pass their own via the second constructor.
         super(properties, guard, Map.of(PermissionSource.LOCAL, guard.root().resolve(".harness/permissions.local.yaml")));
     }
 
     public void saveLocalRule(PermissionEntry entry) {
         Path file = files.get(PermissionSource.LOCAL);
-        if (file == null) throw new IllegalStateException("не указан файл локальных разрешений");
+        if (file == null) throw new IllegalStateException("local permissions file not specified");
         Map<String, Object> settings = read(file);
         String key = entry.behavior().name().toLowerCase(Locale.ROOT);
         List<String> rules = new ArrayList<>(strings(settings.get(key)));
@@ -53,7 +53,7 @@ public class PermissionUpdater extends PermissionCollector {
                 Files.deleteIfExists(temporary);
             }
         } catch (IOException e) {
-            throw new IllegalStateException("не сохранить настройки " + file, e);
+            throw new IllegalStateException("cannot save settings " + file, e);
         }
     }
 

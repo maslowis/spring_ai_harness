@@ -16,10 +16,10 @@ public class SpringToolCallbackAdapter {
     private final LLMToolExecutor toolExecutor;
 
     public List<ToolCallback> toolCallbacks() {
-        return toolExecutor.tools().stream().map(SpringToolCallbackAdapter::toSpringToolCallback).toList();
+        return toolExecutor.tools().stream().map(this::toSpringToolCallback).toList();
     }
 
-    private static ToolCallback toSpringToolCallback(LLMTool<?> tool) {
+    private ToolCallback toSpringToolCallback(LLMTool<?> tool) {
         var toolDefinition = ToolDefinition.builder()
                                            .name(tool.name())
                                            .description(tool.description())
@@ -36,7 +36,11 @@ public class SpringToolCallbackAdapter {
             @Override
             @NonNull
             public String call(@NonNull String toolInput) {
-                throw new UnsupportedOperationException("Tool call must be an instance of org.maslowis.tool.LLMTool");
+                var result = toolExecutor.execute(tool.name(), "spring-ai", toolInput);
+                return switch (result) {
+                    case LLMToolResult success when !success.error() -> success.content();
+                    case LLMToolResult error -> "{\"error\": \"" + error.content().replace("\"", "\\\"") + "\"}";
+                };
             }
         };
     }

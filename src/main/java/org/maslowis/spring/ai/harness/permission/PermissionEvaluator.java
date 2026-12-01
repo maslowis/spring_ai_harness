@@ -17,7 +17,7 @@ public class PermissionEvaluator {
     private final ToolPermissionContextHolder contextHolder;
 
     /**
-     * Правило на весь инструмент скрывает его из списка модели; запрет отдельного пути — нет.
+     * A rule for the whole tool hides it from the model's list; a ban on a specific path does not.
      */
     public boolean isAvailable(LLMTool<?> tool, LLMToolContext context) {
         return context.permissions()
@@ -29,15 +29,15 @@ public class PermissionEvaluator {
     }
 
     public PermissionMode mode() {
-        // HUD получает текущий режим без запуска проверки конкретного вызова.
+        // HUD gets the current mode without running a check for a specific call.
         return contextHolder.snapshot().mode();
     }
 
     /**
-     * Только подсказка для стартового экрана. Конкретный вызов проверит evaluate.
+     * Only a hint for the startup screen. A specific call will be checked by evaluate.
      */
     public boolean isLocked(LLMTool<?> tool) {
-        // Только значок защиты для HUD: это приблизительная подсказка, а не разрешение на выполнение.
+        // Only a protection icon for HUD: this is an approximate hint, not a permission to execute.
         PermissionMode mode = mode();
         return !tool.isReadOnly() && mode != PermissionMode.BYPASS_PERMISSIONS && !(mode == PermissionMode.ACCEPT_EDITS && (tool.name().equals("Edit") || tool.name().equals("Write")));
     }
@@ -46,7 +46,7 @@ public class PermissionEvaluator {
         LLMToolPermissionContext settings = permissionContext.permissions();
         PermissionEntry deny = settings.wholeToolRule(tool.name(), PermissionBehavior.DENY);
         if (deny != null) {
-            return PermissionDecision.deny("запрещено правилом " + deny.rule());
+            return PermissionDecision.deny("denied by rule " + deny.rule());
         }
 
         PermissionDecision fromTool = tool.checkPermissions(input, permissionContext);
@@ -56,7 +56,7 @@ public class PermissionEvaluator {
 
         PermissionEntry ask = settings.wholeToolRule(tool.name(), PermissionBehavior.ASK);
         if (ask != null) {
-            return PermissionDecision.askAlways("вопрос по правилу " + ask.rule());
+            return PermissionDecision.askAlways("question by rule " + ask.rule());
         }
 
         if (fromTool.askAlways()) {
@@ -64,10 +64,10 @@ public class PermissionEvaluator {
         }
 
         if (settings.mode() == PermissionMode.BYPASS_PERMISSIONS)
-            return PermissionDecision.allow("режим bypassPermissions");
+            return PermissionDecision.allow("bypassPermissions mode");
 
         PermissionEntry allow = settings.wholeToolRule(tool.name(), PermissionBehavior.ALLOW);
-        if (allow != null) return PermissionDecision.allow("разрешено правилом " + allow.rule());
+        if (allow != null) return PermissionDecision.allow("allowed by rule " + allow.rule());
 
         return fromTool;
     }

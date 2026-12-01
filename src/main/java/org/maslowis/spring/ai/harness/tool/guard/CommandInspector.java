@@ -12,42 +12,42 @@ import java.util.Set;
 @UtilityClass
 public class CommandInspector {
 
-    // Небольшой список команд, которые в учебном агенте считаем чтением без вопроса.
+    // A small list of commands that we consider read-only without a question in the training agent.
     private static final Set<String> READ_ONLY = Set.of(
             "pwd", "cd", "ls", "ls -la", "dir", "java -version", "git status", "git status --short", "git status --porcelain", "git log --oneline", "git diff",
             "git diff --stat", "git branch --show-current");
-    // Эти фрагменты команды требуют подтверждения даже при наличии обычного ALLOW.
+    // These command fragments require confirmation even with a regular ALLOW.
     private static final List<String> DANGEROUS = List.of(
             "rm -rf", "rm -fr", "git reset --hard", "git clean -f", "git checkout --", "git restore ", "push --force", "push -f", "drop table", "drop database", "shutdown", "kill -9", "mkfs",
             "format ");
-    // Символы shell, за которыми может прятаться вторая команда или запись в файл.
+    // Shell characters behind which a second command or file write may be hidden.
     private static final String UNPARSED_SYNTAX = "&|;\r\n`$()<>%!";
 
 
     public static PermissionDecision check(String command, LLMToolPermissionContext settings) {
-        if (command == null || command.isBlank()) return PermissionDecision.deny("не указана команда");
+        if (command == null || command.isBlank()) return PermissionDecision.deny("command not specified");
         command = command.strip();
         PermissionEntry deny = findRule(command, settings, PermissionBehavior.DENY);
-        if (deny != null) return PermissionDecision.deny("запрещено правилом " + deny.rule());
+        if (deny != null) return PermissionDecision.deny("denied by rule " + deny.rule());
         PermissionEntry ask = findRule(command, settings, PermissionBehavior.ASK);
-        if (ask != null) return PermissionDecision.askAlways("вопрос по правилу " + ask.rule());
+        if (ask != null) return PermissionDecision.askAlways("question by rule " + ask.rule());
         if (command.contains("&&")) return checkChain(command, settings);
         if (hasUnparsedSyntax(command))
-            return PermissionDecision.askAlways("составная команда, подстановка или перенаправление: нужно подтверждение");
+            return PermissionDecision.askAlways("compound command, substitution or redirection: confirmation required");
         String dangerous = findDangerous(command);
-        if (dangerous != null) return PermissionDecision.askAlways("необратимая операция: " + dangerous);
+        if (dangerous != null) return PermissionDecision.askAlways("irreversible operation: " + dangerous);
         // В ОРИГИНАЛЕ здесь проверяются пути в аргументах: mkdir, cp, rm и подобные команды проходят
         // те же файловые проверки, что Write и Edit, — запрет Edit(.env) останавливает и rm .env.
         // У нас этого нет: команда сравнивается с правилами только как текст.
         PermissionEntry allow = findRule(command, settings, PermissionBehavior.ALLOW);
-        if (allow != null) return PermissionDecision.allow("разрешено правилом " + allow.rule());
-        if (READ_ONLY.contains(command)) return PermissionDecision.allow("команда только читает");
-        return PermissionDecision.ask("выполнение команды в системе").withSuggestions(rememberCommand(command));
+        if (allow != null) return PermissionDecision.allow("allowed by rule " + allow.rule());
+        if (READ_ONLY.contains(command)) return PermissionDecision.allow("command only reads");
+        return PermissionDecision.ask("executing a command in the system").withSuggestions(rememberCommand(command));
     }
 
     /**
-     * Предлагаем запомнить эту команду в local. Звёздочка в конце сделала бы правило префиксом
-     * (Bash(ls *) разрешил бы любой ls), поэтому такую команду запомнить не предлагаем.
+     * We suggest remembering this command in local. An asterisk at the end would make the rule a prefix
+     * (Bash(ls *) would allow any ls), so we do not suggest remembering such a command.
      */
     private static List<PermissionUpdate> rememberCommand(String command) {
         if (command.endsWith("*")) return List.of();
@@ -56,7 +56,7 @@ public class CommandInspector {
 
 
     /**
-     * Возвращаем найденный опасный фрагмент, например "git reset --hard"; null — такого нет.
+     * Return the found dangerous fragment, e.g. "git reset --hard"; null — there is none.
      */
     private static @Nullable String findDangerous(String command) {
         String lower = command.toLowerCase(Locale.ROOT);
@@ -68,7 +68,7 @@ public class CommandInspector {
     }
 
     /**
-     * Ищем правило Bash нужного типа: точная строка или префикс с конечной *. null — такого нет.
+     * Search for a Bash rule of the required type: exact string or prefix with a trailing *. null — there is none.
      */
     private static @Nullable PermissionEntry findRule(String command, LLMToolPermissionContext settings, PermissionBehavior behavior) {
         return settings.ruleEntries().stream()
@@ -78,7 +78,7 @@ public class CommandInspector {
     }
 
     /**
-     * git status* совпадёт с git status --short; без звёздочки сравниваем строку целиком.
+     * git status* will match git status --short; without an asterisk we compare the string as a whole.
      */
     private static boolean matches(String command, String pattern) {
         pattern = pattern.strip();
@@ -87,15 +87,15 @@ public class CommandInspector {
 
 
     /**
-     * Цепочка a && b && c: каждую часть проверяем тем же check. Запрет любой части запрещает всё,
-     * обязательный вопрос любой части остаётся обязательным, разрешена строка только когда разрешены все части.
-     * В ОРИГИНАЛЕ так разбирается любая составная команда — ; | || и подстановки: парсер shell делит
-     * строку на подкоманды, и каждая сверяется с запретами. У нас по частям идёт только &&.
+     * Chain a && b && c: check each part with the same check. Denial of any part denies everything,
+     * a mandatory question of any part remains mandatory, the string is allowed only when all parts are allowed.
+     * In the ORIGINAL, any compound command is parsed this way — ; | || and substitutions: the shell parser splits
+     * the string into subcommands, and each is checked against denials. We only go by parts for &&.
      */
     private static PermissionDecision checkChain(String command, LLMToolPermissionContext settings) {
-        // С кавычками и экранированием && может оказаться внутри строки: делить такую команду нельзя.
+        // With quotes and escaping && may end up inside a string: such a command cannot be split.
         if (command.contains("\"") || command.contains("'") || command.contains("\\"))
-            return PermissionDecision.askAlways("сложный разбор команды: нужно подтверждение");
+            return PermissionDecision.askAlways("complex command parsing: confirmation required");
         boolean allAllowed = true;
         PermissionDecision requiredQuestion = null;
         for (String part : command.split("&&", -1)) {
@@ -105,6 +105,6 @@ public class CommandInspector {
             allAllowed &= decision.behavior() == PermissionBehavior.ALLOW;
         }
         if (requiredQuestion != null) return requiredQuestion;
-        return allAllowed ? PermissionDecision.allow("все части команды разрешены") : PermissionDecision.ask("вопрос для всей строки Bash");
+        return allAllowed ? PermissionDecision.allow("all parts of the command are allowed") : PermissionDecision.ask("question for the entire Bash string");
     }
 }

@@ -12,20 +12,20 @@ public record LLMToolPermissionContext(PermissionMode mode,
                                        List<PermissionEntry> ruleEntries,
                                        List<Path> additionalWorkingDirectories) {
     public LLMToolPermissionContext {
-        // Список правил этого снимка нельзя менять; новый набор публикуем новым контекстом.
+        // The rule list of this snapshot cannot be modified; publish a new set with a new context.
         ruleEntries = List.copyOf(ruleEntries);
-        // Так же фиксируем рабочие каталоги, чтобы читатель не увидел их изменение посреди проверки.
+        // Similarly freeze working directories so readers cannot see them change mid-check.
         additionalWorkingDirectories = List.copyOf(additionalWorkingDirectories);
     }
 
     public static LLMToolPermissionContext empty() {
-        // Пустой контекст удобен тестам; рабочее приложение начинает с приказов из OrdersCollector.
+        // An empty context is convenient for tests; a production app starts with orders from OrdersCollector.
         return new LLMToolPermissionContext(PermissionMode.DEFAULT, List.of(), List.of());
     }
 
     /**
-     * Правило без шаблона на весь инструмент: Bash, но не Bash(git *). null — такого нет.
-     * Одно место для проверки вызова и для решения, показывать ли Tool модели.
+     * A rule without a pattern for the whole tool: Bash, but not Bash(git *). null means none.
+     * Single place for call checking and for deciding whether to show the Tool to the model.
      */
     public @Nullable PermissionEntry wholeToolRule(String toolName, PermissionBehavior behavior) {
         for (PermissionEntry ruleEntry : ruleEntries) {

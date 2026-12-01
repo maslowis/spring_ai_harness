@@ -58,11 +58,11 @@ public class Printer {
 
 
     /**
-     * null — ввода нет: stdin закрыт или чтение упало. Это не должно превратиться в разрешение.
+     * null — no input: stdin is closed or the read failed. This must not turn into a grant.
      */
     public static @Nullable String readLine() {
         String line = IO.readln();
-        if (line == null) IO.println("n (ввод недоступен)");
+        if (line == null) IO.println("n (input unavailable)");
         return line;
     }
 

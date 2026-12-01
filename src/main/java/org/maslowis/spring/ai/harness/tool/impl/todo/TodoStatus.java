@@ -10,8 +10,8 @@ public enum TodoStatus {
     COMPLETED;
 
     /**
-     * Схема обещает модели имена констант: PENDING, IN_PROGRESS, COMPLETED.
-     * Но модель легко пришлёт "in_progress" — регистр прощаем, чтобы не терять вызов из-за буквы.
+     * The schema promises the model constant names: PENDING, IN_PROGRESS, COMPLETED.
+     * But the model can easily send "in_progress" — we forgive the case so as not to lose a call over a letter.
      */
     @JsonCreator
     static TodoStatus fromJson(String raw) {

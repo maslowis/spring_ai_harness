@@ -53,7 +53,7 @@ public class AgentEventListener {
     @EventListener(AgentEvent.RoundLimitReached.class)
     public void onAgentRoundFailed(AgentEvent.RoundLimitReached event) {
         Printer.printFirstLine("ROUND: failed",
-                               "reached max tuns %d in %d ms".formatted(event.maxTurns(), event.duration().toMillis()),
+                               "reached max turns %d in %d ms".formatted(event.maxTurns(), event.duration().toMillis()),
                                AnsiColor.RED);
 
     }
@@ -72,7 +72,7 @@ public class AgentEventListener {
     }
 
     /**
-     * PermissionGate прислал событие о вопросе. Hud показывает сообщение; ответ читает консоль.
+     * PermissionGate sent a question event. HUD shows the message; the answer is read from the console.
      */
     @EventListener
     public void onPermissionRequested(AgentEvent.PermissionRequested event) {
@@ -80,7 +80,7 @@ public class AgentEventListener {
     }
 
     /**
-     * PermissionGate прислал ответ: при согласии Hud показывает ARMED, при отказе — сообщение об отказе.
+     * PermissionGate sent a resolution: on consent HUD shows ARMED, on refusal — a refusal message.
      */
     @EventListener
     public void onPermissionResolved(AgentEvent.PermissionResolved event) {

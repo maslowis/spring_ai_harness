@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 public class GitStatusProvider {
 
     /**
-     * Длинный статус вытеснит из окна саму задачу — поэтому предел.
+     * A long status would push the task itself out of the window — hence the limit.
      */
     static final int MAX_STATUS_CHARS = 2000;
 
@@ -28,8 +28,8 @@ public class GitStatusProvider {
     private final AgentProperties properties;
 
     /**
-     * @return блок для промпта или {@code null}, если это не репозиторий
-     * либо git недоступен — тогда просто молчим
+     * @return a prompt block or {@code null} if this is not a repository
+     * or git is unavailable — then stay silent
      */
     public @Nullable String describe() {
         if (!Files.isDirectory(properties.getWorkspaceRoot().resolve(".git"))) {
@@ -45,11 +45,11 @@ public class GitStatusProvider {
         String log = git("log", "--oneline", "-n", "5");
 
         StringBuilder out = new StringBuilder();
-        out.append("Это состояние репозитория на начало разговора. Оно не обновляется по ходу.\n");
-        out.append("Текущая ветка: ").append(branch).append('\n');
-        out.append("\nИзменённые файлы:\n").append(truncate(status));
+        out.append("This is the repository state at the start of the conversation. It does not update during it.\n");
+        out.append("Current branch: ").append(branch).append('\n');
+        out.append("\nModified files:\n").append(truncate(status));
         if (log != null && !log.isBlank()) {
-            out.append("\n\nПоследние коммиты:\n").append(log);
+            out.append("\n\nRecent commits:\n").append(log);
         }
         return out.toString();
     }
@@ -66,7 +66,7 @@ public class GitStatusProvider {
     }
 
     /**
-     * Ошибка запуска — не повод падать: без git-контекста агент просто работает как раньше.
+     * A launch error is not a reason to fail: without git context the agent simply works as before.
      */
     private @Nullable String git(String... args) {
         List<String> command = new ArrayList<>(List.of("git"));
@@ -74,7 +74,7 @@ public class GitStatusProvider {
         try {
             Process process = new ProcessBuilder(command)
                     .directory(properties.getWorkspaceRoot().toFile())
-                    .redirectErrorStream(false)
+                    .redirectErrorStream(true)
                     .start();
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {

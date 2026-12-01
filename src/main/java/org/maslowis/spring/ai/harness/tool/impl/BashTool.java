@@ -69,16 +69,16 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
             process = startProcess(script);
             CompletableFuture<String> output = readOutputInBackground(process);
             if (!process.waitFor(timeout, TimeUnit.SECONDS)) {
-                return LLMToolResult.error("команда не уложилась в %d секунд и была прервана".formatted(timeout));
+                return LLMToolResult.error("command did not fit into %d seconds and was interrupted".formatted(timeout));
             }
             return report(process.exitValue(), output.get(5, TimeUnit.SECONDS));
         } catch (IOException failure) {
-            return LLMToolResult.error("не удалось запустить команду: " + failure.getMessage());
+            return LLMToolResult.error("failed to run command: " + failure.getMessage());
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return LLMToolResult.error("Command interrupted");
         } catch (ExecutionException | TimeoutException failure) {
-            return LLMToolResult.error("не удалось прочитать вывод: " + failure.getMessage());
+            return LLMToolResult.error("failed to read output: " + failure.getMessage());
         } finally {
             cleanUp(process, script);
         }
@@ -86,7 +86,7 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
 
     private static Path writeScript(String command) throws IOException {
         Path script = Files.createTempFile("harness-", isWindows() ? ".cmd" : ".sh");
-        // chcp 65001 переключает консоль Windows на UTF-8, иначе русский вывод приедет модели нечитаемым.
+        // chcp 65001 switches Windows console to UTF-8, otherwise Russian output will arrive unreadable to the model.
         String body = isWindows()
                       ? "@echo off\r\nchcp 65001 > nul\r\n" + command + "\r\n"
                       : "#!/bin/sh\n" + command + "\n";
@@ -103,7 +103,7 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
         ProcessBuilder builder = new ProcessBuilder(shell).directory(workspaceGuard.root().toFile()).redirectErrorStream(true);
         provideJdk(builder.environment());
         Process process = builder.start();
-        // Закрываем ввод: команда, которая решит что-то спросить, получит конец файла и завершится.
+        // Close input: a command that decides to ask something will get EOF and finish.
         process.getOutputStream().close();
         return process;
     }
@@ -112,7 +112,7 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
         String javaHome = System.getProperty("java.home");
         if (javaHome == null || javaHome.isBlank()) return;
         environment.putIfAbsent("JAVA_HOME", javaHome);
-        // В Windows переменная может называться Path, а не PATH.
+        // On Windows the variable may be named Path, not PATH.
         String pathKey = environment.keySet().stream().filter(key -> key.equalsIgnoreCase("PATH")).findFirst().orElse("PATH");
         String javaBin = Path.of(javaHome, "bin").toString();
         String path = environment.getOrDefault(pathKey, "");
@@ -124,7 +124,7 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
     }
 
     /**
-     * Оставляем последние MAX_OUTPUT_CHARS символов: ошибка сборки и итог тестов печатаются в конце.
+     * We keep the last MAX_OUTPUT_CHARS characters: build errors and test results are printed at the end.
      */
     private static String readTail(InputStream stream) {
         StringBuilder tail = new StringBuilder();
@@ -163,7 +163,7 @@ public class BashTool extends LLMToolBase<BashTool.Input> {
                 Files.deleteIfExists(script);
             }
         } catch (IOException ignored) {
-            // Ошибка уборки не подменяет результат команды.
+            // A cleanup error does not replace the command result.
         }
     }
 

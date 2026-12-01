@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -85,10 +86,10 @@ public class WriteTool extends LLMToolBase<WriteTool.Input> {
 
         try {
             Path directory = file.getParent();
-            if (directory == null) {
-                Files.createDirectories(file);
+            if (directory != null) {
+                Files.createDirectories(directory);
             }
-            Files.writeString(file, input.content);
+            Files.writeString(file, input.content, StandardCharsets.UTF_8);
         } catch (IOException e) {
             return LLMToolResult.error("Fail write file %s: %s".formatted(input.path, e.getMessage()));
         }

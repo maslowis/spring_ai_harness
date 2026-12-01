@@ -10,19 +10,19 @@ import java.util.regex.Pattern;
 public class PermissionPathMatcher {
 
     public static boolean matches(Path root, Path path, String pattern) {
-        // И путь, и шаблон сравниваем с /, независимо от разделителя текущей ОС.
+        // Compare both path and pattern against /, regardless of the current OS separator.
         String glob = pattern.replace('\\', '/');
-        // Двойной / в правиле означает абсолютный путь, например //C:/project/src/**.
+        // A double / in the rule means an absolute path, e.g. //C:/project/src/**.
         if (glob.startsWith("//")) return globMatches(glob.substring(2), slashes(path.toAbsolutePath().normalize()));
-        // Шаблон ~/... отсчитываем от домашнего каталога пользователя.
+        // A ~/... pattern is counted from the user's home directory.
         if (glob.startsWith("~/"))
             return globMatches(glob.substring(2), relative(Path.of(System.getProperty("user.home")), path));
-        // Всё остальное — от проекта: src/**, /src/** и ./src/** означают одно и то же.
+        // Everything else is from the project: src/**, /src/** and ./src/** mean the same thing.
         return globMatches(glob.replaceFirst("^/", "").replaceFirst("^\\./", ""), relative(root, path));
     }
 
     /**
-     * Путь относительно base с разделителем /. null — путь на другом диске, относительным его не сделать.
+     * Path relative to base with / separator. null — path on another drive, cannot be made relative.
      */
     private static @Nullable String relative(Path base, Path path) {
         if (!base.getRoot().equals(path.getRoot())) return null;
@@ -35,35 +35,35 @@ public class PermissionPathMatcher {
 
     private static boolean globMatches(String glob, @Nullable String candidate) {
         if (candidate == null) return false;
-        // На Windows сравниваем без учёта регистра; на других ОС регистр сохраняем.
+        // On Windows compare case-insensitively; on other OSes preserve case.
         int flags = System.getProperty("os.name").toLowerCase().contains("win") ? Pattern.CASE_INSENSITIVE : 0;
         return Pattern.compile(toRegex(glob), flags).matcher(candidate).matches();
     }
 
     /**
-     * Превращаем шаблон в регулярное выражение: ** — любые каталоги, * — внутри одного имени, ? — один символ.
+     * Convert a pattern to a regular expression: ** — any directories, * — within a single name, ? — one character.
      */
     private static String toRegex(String glob) {
         StringBuilder regex = new StringBuilder("^");
         for (int i = 0; i < glob.length(); i++) {
             char c = glob.charAt(i);
-            // Две звёздочки могут захватить несколько вложенных каталогов.
+            // Two stars can capture multiple nested directories.
             if (c == '*' && i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
                 i++;
-                // Сочетание **/ допускает и отсутствие промежуточного каталога: **/App.java подходит к App.java.
+                // The **/ combination also allows the absence of an intermediate directory: **/App.java matches App.java.
                 if (i + 1 < glob.length() && glob.charAt(i + 1) == '/') {
                     i++;
                     regex.append("(?:.*/)?");
-                    // Без следующего / сочетание ** совпадает с любым остатком пути.
+                    // Without the following /, ** matches any remaining path.
                 } else regex.append(".*");
-                // Одна * совпадает только внутри одного сегмента, без перехода через /.
+                // A single * matches only within one segment, without crossing /.
             } else if (c == '*') regex.append("[^/]*");
-                // Знак ? совпадает с одним символом имени, кроме /.
+                // The ? sign matches one character of the name, except /.
             else if (c == '?') regex.append("[^/]");
-                // Остальные символы буквальные: точка не должна стать оператором регулярного выражения.
+                // Other characters are literal: a dot must not become a regex operator.
             else regex.append(Pattern.quote(String.valueOf(c)));
         }
-        // Правило на каталог распространяем и на его содержимое; у конечного /** это уже учтено.
+        // A rule on a directory extends to its contents; the trailing /** already accounts for this.
         if (!glob.endsWith("/**")) regex.append("(?:/.*)?");
         return regex.append('$').toString();
     }

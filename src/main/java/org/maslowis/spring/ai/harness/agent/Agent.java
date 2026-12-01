@@ -18,6 +18,7 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.util.JsonHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@Scope("prototype")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class Agent {
 
@@ -83,7 +85,7 @@ public class Agent {
         for (AssistantMessage.ToolCall toolCall : toolCalls) {
             var toolResult = toolExecutor.execute(toolCall.name(), toolCall.id(), toolCall.arguments());
             todos.countToolResult(toolCall.arguments(), toolResult);
-            toolResponses.add(new ToolResponseMessage.ToolResponse(toolCall.id(), toolCall.name(), json.toJson(toolResult)));
+            toolResponses.add(new ToolResponseMessage.ToolResponse(toolCall.id(), toolCall.name(), toolResult.content()));
         }
 
         return ToolResponseMessage.builder().responses(toolResponses).build();

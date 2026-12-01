@@ -7,14 +7,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import java.util.List;
 
 @ConfigurationProperties("harness.permission")
-public record PermissionProperties( // Режим по умолчанию, если application.yaml не задал свой.
+public record PermissionProperties( // Default mode, if application.yaml did not set one.
                                     @DefaultValue("DEFAULT") PermissionMode mode,
-                                    // Строки разрешающих правил: например Bash(git status).
+                                    // Strings of allowing rules: e.g. Bash(git status).
                                     @DefaultValue({}) List<String> allow,
-                                    // Запреты: например Read(.env). Они сильнее разрешений любого источника.
+                                    // Denials: e.g. Read(.env). They are stronger than permissions from any source.
                                     @DefaultValue({}) List<String> deny,
-                                    // Явные обязательные вопросы: например Edit(src/security/**).
+                                    // Explicit mandatory questions: e.g. Edit(src/security/**).
                                     @DefaultValue({}) List<String> ask,
-                                    // Дополнительные рабочие каталоги; это не ALLOW для всех Bash-команд.
+                                    // Additional working directories; this is not ALLOW for all Bash commands.
                                     @DefaultValue({}) List<String> additionalDirectories) {
 }

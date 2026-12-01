@@ -20,10 +20,10 @@ public sealed interface AgentEvent {
     record RoundLimitReached(int maxTurns, Duration duration) implements AgentEvent {
     }
 
-    record ToolCallStat(String toolName, String callId, String input) {
+    record ToolCallStat(String toolName, String callId, String input) implements AgentEvent {
     }
 
-    record ToolCallEnd(String toolName, String callId, String preview, boolean error, Duration duration) {
+    record ToolCallEnd(String toolName, String callId, String preview, boolean error, Duration duration) implements AgentEvent {
     }
 
     record CallChatModel(int turn, List<Message> prompt) implements AgentEvent {

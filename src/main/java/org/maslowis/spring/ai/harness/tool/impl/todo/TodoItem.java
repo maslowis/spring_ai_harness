@@ -13,7 +13,7 @@ public record TodoItem(
         String activeForm) {
 
     /**
-     * Что показать человеку: задача в работе называет себя в настоящем времени.
+     * What to show a person: a task in progress names itself in the present tense.
      */
     public String label() {
         return status == TodoStatus.IN_PROGRESS ? activeForm : content;

@@ -1,27 +1,27 @@
 package org.maslowis.spring.ai.harness.permission.entries;
 
 /**
- * Что изменится в настройках, если человек согласится. Это не решение о выполнении Tool:
- * проверка кладёт варианты в ASK-решение, диалог показывает их человеку, PermissionGate поручает сохранение PermissionEvaluator.
- * Два вида изменения — две записи, поэтому пустых полей здесь нет и switch по ним проверяется исчерпывающе.
- * Согласие сессии — обычное правило: Read(//C:/shared/**) на сессию сравнивается так же, как такое же правило из YAML.
- * Режим здесь отсутствует: его задаёт человек в настройках, и в работе он не меняется.
+ * What will change in settings if the person agrees. This is not a decision to execute the Tool:
+ * the check puts options into an ASK decision, the dialog shows them to the person, PermissionGate entrusts saving to PermissionEvaluator.
+ * Two kinds of changes — two records, so there are no empty fields here and a switch on them is exhaustive.
+ * Session consent is an ordinary rule: Read(//C:/shared/**) for a session is compared the same way as the same rule from YAML.
+ * Mode is absent here: it is set by the person in settings and does not change during operation.
  */
 public sealed interface PermissionUpdate {
     /**
-     * SESSION — память до конца сессии; LOCAL — правило в .harness/permissions.local.yaml.
+     * SESSION — memory until the end of the session; LOCAL — a rule in .harness/permissions.local.yaml.
      */
     PermissionSource destination();
 
     /**
-     * Добавляем правило: например Bash(echo ok) + ALLOW.
+     * Add a rule: e.g. Bash(echo ok) + ALLOW.
      */
     record Rule(PermissionRule rule, PermissionBehavior behavior,
                 PermissionSource destination) implements PermissionUpdate {
     }
 
     /**
-     * Добавляем рабочий каталог на сессию; это не ALLOW на любую Bash-команду.
+     * Add a working directory for the session; this is not ALLOW for any Bash command.
      */
     record Directory(String path) implements PermissionUpdate {
         @Override

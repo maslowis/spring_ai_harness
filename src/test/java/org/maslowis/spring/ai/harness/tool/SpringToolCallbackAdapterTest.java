@@ -4,12 +4,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
-import org.springframework.ai.tool.ToolCallback;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 /**
@@ -49,19 +47,41 @@ class SpringToolCallbackAdapterTest {
     }
 
     @Test
-    @DisplayName("callback call() throws UnsupportedOperationException")
-    void callbackCallThrows() {
+    @DisplayName("callback call() delegates to toolExecutor and returns success content")
+    void callbackCallDelegates() {
         var executor = mock(LLMToolExecutor.class);
         var tool = new DummyTool("tool", "desc", String.class, "{}");
         when(executor.tools()).thenReturn(List.of(tool));
+        when(executor.execute("tool", "spring-ai", "{}"))
+                .thenReturn(LLMToolResult.success("hello from tool"));
 
         var adapter = new SpringToolCallbackAdapter(executor);
         var callbacks = adapter.toolCallbacks();
 
         var callback = callbacks.get(0);
-        assertThatThrownBy(() -> callback.call("{}"))
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("must be an instance of org.maslowis.tool.LLMTool");
+        var result = callback.call("{}");
+
+        assertThat(result).isEqualTo("hello from tool");
+        verify(executor).execute("tool", "spring-ai", "{}");
+    }
+
+    @Test
+    @DisplayName("callback call() returns JSON error on tool failure")
+    void callbackCallReturnsErrorAsJson() {
+        var executor = mock(LLMToolExecutor.class);
+        var tool = new DummyTool("tool", "desc", String.class, "{}");
+        when(executor.tools()).thenReturn(List.of(tool));
+        when(executor.execute("tool", "spring-ai", "{}"))
+                .thenReturn(LLMToolResult.error("something went wrong"));
+
+        var adapter = new SpringToolCallbackAdapter(executor);
+        var callbacks = adapter.toolCallbacks();
+
+        var callback = callbacks.get(0);
+        var result = callback.call("{}");
+
+        assertThat(result).contains("\"error\"");
+        assertThat(result).contains("something went wrong");
     }
 
     @Test

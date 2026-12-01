@@ -23,20 +23,20 @@ public class WorkspaceGuard {
     }
 
     public Path resolve(String rawPath) {
-        // Без пути нельзя ни сравнить правило, ни вызвать файловую операцию.
+        // Without a path you cannot compare a rule or invoke a file operation.
         if (rawPath == null || rawPath.isBlank()) throw new WorkspaceViolationException("Path is empty");
-        // Раскрываем ~/ относительно домашнего каталога пользователя.
+        // Expand ~/ relative to the user's home directory.
         if (rawPath.startsWith("~/"))
             return Path.of(System.getProperty("user.home")).resolve(rawPath.substring(2)).normalize();
         Path candidate = Path.of(rawPath);
-        // Абсолютный путь сохраняем; относительный присоединяем к проекту. .. нормализуем, но доступ не разрешаем.
+        // We keep the absolute path; we attach the relative one to the project. .. normalize, but do not allow access.
         return (candidate.isAbsolute() ? candidate : root.resolve(candidate)).normalize();
     }
 
     /**
-     * на вход /app/мяу_link/file.txt.
-     * но link на сам мяу_link это симлинк и он ведет туда куда запрещено писать:  мяу_link = /var/docs
-     * на выход мы должны отдать /var/docs/file.txt
+     * Input: /app/meow_link/file.txt.
+     * but the link to meow_link itself is a symlink and it leads where it is forbidden to write: meow_link = /var/docs
+     * output we must return /var/docs/file.txt
      */
     public Path realPath(Path path) {
         Path absolutePath = path.toAbsolutePath().normalize();
@@ -50,7 +50,7 @@ public class WorkspaceGuard {
         try {
             return realPath.toRealPath().resolve(realPath.relativize(absolutePath)).normalize();
         } catch (IOException e) {
-            // Ошибка раскрытия пути превращается в отказ, а не в автоматическое разрешение.
+            // A path resolution error turns into a refusal, not an automatic grant.
             throw new WorkspaceViolationException("Can not check path " + path + ": " + e.getMessage());
         }
     }
@@ -62,7 +62,7 @@ public class WorkspaceGuard {
 
 
     public String relativize(Path path) {
-        // Путь на другом диске или UNC относительным не сделать: показываем его целиком, а не падаем.
+        // A path on another drive or UNC cannot be made relative: we show it in full, not fall.
         if (!root.getRoot().equals(path.getRoot())) return path.toString().replace('\\', '/');
         return root.relativize(path).toString().replace("\\", "/");
     }

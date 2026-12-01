@@ -3,43 +3,43 @@ package org.maslowis.spring.ai.harness.permission.entries;
 import java.util.List;
 
 /**
- * Решение по одному вызову: ALLOW — выполнить, DENY — отказать, ASK — спросить.
- * Инструмент или PermissionService возвращает этот record реестру.
- * При ASK флаг true позволяет снять вопрос разрешением или режимом; false — нет.
- * Record не меняем: для другого решения создаём новый.
+ * Decision for a single call: ALLOW — execute, DENY — refuse, ASK — inquire.
+ * The tool or PermissionService returns this record to the registry.
+ * On ASK, a true flag allows dismissing the question with a permission or mode; false does not.
+ * Do not modify the record: create a new one for a different decision.
  */
 public record PermissionDecision(PermissionBehavior behavior, String reason, boolean askAlways,
                                  List<PermissionUpdate> suggestions) {
     public PermissionDecision {
-        // Фиксируем варианты: диалог выберет из них, но не поменяет список проверки.
+        // Freeze options: the dialog will pick from them but will not change the check list.
         suggestions = List.copyOf(suggestions);
     }
 
     public static PermissionDecision allow(String reason) {
-        // Готовое разрешение на этот вызов; Gate вернёт его реестру без диалога.
+        // Ready permission for this call; Gate will return it to the registry without a dialog.
         return new PermissionDecision(PermissionBehavior.ALLOW, reason, false, List.of());
     }
 
     public static PermissionDecision ask(String reason) {
-        // Обычный вопрос: PermissionEvaluator ещё может снять его режимом или разрешением на весь Tool.
+        // Regular question: PermissionEvaluator may still dismiss it with a mode or a whole-Tool permission.
         return new PermissionDecision(PermissionBehavior.ASK, reason, false, List.of());
     }
 
     /**
-     * При таком ASK всегда спрашиваем человека, даже в BYPASS_PERMISSIONS и при разрешении на весь Tool.
+     * For this ASK we always ask the person, even in BYPASS_PERMISSIONS and with a whole-Tool permission.
      */
     public static PermissionDecision askAlways(String reason) {
-        // Обязательный вопрос: проверки возвращают его раньше bypass и ALLOW. Ответ человека всё ещё может разрешить вызов.
+        // Mandatory question: checks return it before bypass and ALLOW. A person's answer can still permit the call.
         return new PermissionDecision(PermissionBehavior.ASK, reason, true, List.of());
     }
 
     public static PermissionDecision deny(String reason) {
-        // Отказ завершает проверку. true здесь не снимает DENY: overridable учитываем только у ASK.
+        // Refusal ends the check. true here does not dismiss DENY: overridable is considered only for ASK.
         return new PermissionDecision(PermissionBehavior.DENY, reason, false, List.of());
     }
 
     /**
-     * Тот же ответ с вариантами, которые диалог предложит запомнить.
+     * The same answer with options the dialog will suggest remembering.
      */
     public PermissionDecision withSuggestions(List<PermissionUpdate> updates) {
         return new PermissionDecision(behavior, reason, askAlways, updates);

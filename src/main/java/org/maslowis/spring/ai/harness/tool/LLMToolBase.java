@@ -21,7 +21,7 @@ public abstract class LLMToolBase<I> implements LLMTool<I> {
     }
 
     /**
-     * Если path не задан, ищем от корня проекта.
+     * If path is not set, we search from the project root.
      */
     protected static String getPath(Pathable input) {
         return input.path() == null ? "." : input.path();

@@ -16,9 +16,9 @@ import java.util.Set;
 @UtilityClass
 public class PathInspector {
 
-    // Эти каталоги содержат настройки: обычного ALLOW и режима на запись в них недостаточно.
+    // These directories contain settings: regular ALLOW and write mode in them are not enough.
     private static final Set<String> PROTECTED_DIRECTORIES = Set.of(".git", ".idea", ".vscode", ".claude", ".harness", ".mvn", ".husky", ".cargo", ".devcontainer", ".yarn");
-    // Эти файлы тоже считаем настройками, даже если они лежат вне служебного каталога.
+    // We also consider these files as settings, even if they are outside the service directory.
     private static final Set<String> PROTECTED_FILES = Set.of(
             ".gitconfig", ".gitmodules", ".bashrc", ".bash_profile", ".bash_login", ".bash_aliases", ".bash_logout", ".zshrc", ".zprofile", ".zshenv", ".zlogin", ".zlogout",
             ".envrc", ".profile", ".npmrc", ".yarnrc", ".yarnrc.yml", ".pnp.cjs", ".pnp.loader.mjs", ".pnpmfile.cjs", "bunfig.toml", ".bunfig.toml", ".bazelrc",
@@ -36,33 +36,33 @@ public class PathInspector {
 
     private static PermissionDecision check(WorkspaceGuard guard, String rawPath, LLMToolPermissionContext settings, boolean write) {
         if (isNetwork(rawPath))
-            return PermissionDecision.askAlways("сетевой путь: нужно подтверждение до обращения к сети");
+            return PermissionDecision.askAlways("network path: confirmation required before accessing the network");
         Path path = guard.resolve(rawPath);
         PermissionEntry deny = find(guard, path, settings, PermissionBehavior.DENY, write);
-        if (deny != null) return PermissionDecision.deny("запрещено правилом " + deny.rule());
+        if (deny != null) return PermissionDecision.deny("denied by rule " + deny.rule());
         PermissionEntry ask = find(guard, path, settings, PermissionBehavior.ASK, write);
-        if (ask != null) return PermissionDecision.askAlways("вопрос по правилу " + ask.rule());
+        if (ask != null) return PermissionDecision.askAlways("question by rule " + ask.rule());
         if (write && isProtected(guard, path))
-            return PermissionDecision.askAlways("настройки Git, IDE или агента: " + rawPath);
+            return PermissionDecision.askAlways("Git, IDE or agent settings: " + rawPath);
         // В ОРИГИНАЛЕ здесь два исключения из защиты настроек. У нас их нет — в них некому писать.
         // 1. Служебный каталог сессии: свои планы, заметки и черновики агент пишет без вопроса.
         // 2. Согласие в диалоге на весь .claude/** снимает защиту с каталога агента до конца сессии.
 
         boolean inside = inWorkingDirectories(guard, path, settings);
         if (inside && (!write || settings.mode() == PermissionMode.ACCEPT_EDITS))
-            return PermissionDecision.allow(write ? "acceptEdits внутри рабочей области" : "чтение внутри рабочей области");
+            return PermissionDecision.allow(write ? "acceptEdits inside the working area" : "read inside the working area");
         PermissionEntry allow = find(guard, path, settings, PermissionBehavior.ALLOW, write);
-        if (allow != null) return PermissionDecision.allow("разрешено правилом " + allow.rule());
-        return PermissionDecision.ask(inside ? "изменение файла" : "путь вне рабочих каталогов: " + rawPath)
+        if (allow != null) return PermissionDecision.allow("allowed by rule " + allow.rule());
+        return PermissionDecision.ask(inside ? "modifying a file" : "path outside working directories: " + rawPath)
                                  .withSuggestions(suggestions(path, write, inside));
     }
 
     /**
-     * Что предложить запомнить. Всегда на сессию и всегда каталог, а не один файл: правило на один
-     * файл не избавит от вопроса на следующем. Чтение — Read(//каталог/**), запись — Edit(//каталог/**),
-     * а снаружи рабочей области запись добавляет ещё и сам каталог: правило Edit не разрешает ни Bash,
-     * ни чтение. Шаблон абсолютный: относительный /** совпал бы и с путём за пределами проекта —
-     * relativize отдаёт такой путь как ../файл. Корень диска и каталог с * или ? в имени не предлагаем.
+     * What to suggest remembering. Always for the session and always a directory, not a single file: a rule for one
+     * file will not remove the question on the next one. Read — Read(//directory/**), write — Edit(//directory/**),
+     * and outside the working area the write adds the directory itself: the Edit rule does not allow either Bash,
+     * nor read. The pattern is absolute: a relative /** would also match a path outside the project —
+     * relativize returns such a path as ../file. We do not suggest disk root and directories with * or ? in the name.
      */
     private static List<PermissionUpdate> suggestions(Path path, boolean write, boolean inside) {
         List<PermissionUpdate> updates = new ArrayList<>();
@@ -85,15 +85,15 @@ public class PathInspector {
             // Смотрим каждый сегмент: src/.git/config тоже находится внутри .git.
             for (int i = 0; i < p.getNameCount(); i++) {
                 String segment = p.getName(i).toString().toLowerCase(Locale.ROOT);
-                // Репозиторий внутри .claude/worktrees — обычная рабочая область.
+                // A repository inside .claude/worktrees is a normal working area.
                 if (segment.equals(".claude") && i + 1 < p.getNameCount() && p.getName(i + 1).toString().equalsIgnoreCase("worktrees"))
                     continue;
                 if (PROTECTED_DIRECTORIES.contains(segment)) return true;
-                // Отдельно узнаём пользовательские настройки .config/git.
+                // Also check user settings .config/git separately.
                 if (segment.equals(".config") && i + 1 < p.getNameCount() && p.getName(i + 1).toString().equalsIgnoreCase("git"))
                     return true;
             }
-            // Даже без служебного каталога имя вроде .bashrc или .gitconfig требует защиты.
+            // Even without a service directory, a name like .bashrc or .gitconfig requires protection.
             return p.getFileName() != null && PROTECTED_FILES.contains(p.getFileName().toString().toLowerCase(Locale.ROOT));
         });
     }
@@ -101,13 +101,13 @@ public class PathInspector {
     private static boolean inWorkingDirectories(WorkspaceGuard guard, Path path, LLMToolPermissionContext settings) {
         List<Path> roots = new ArrayList<>(settings.additionalWorkingDirectories());
         roots.add(guard.root());
-        // И ссылка, и её цель должны лежать хотя бы в одном разрешённом рабочем каталоге.
+        // Both the link and its target must lie in at least one allowed working directory.
         return guard.pathsForCheck(path).stream()
                     .allMatch(p -> roots.stream().anyMatch(r -> p.startsWith(r.toAbsolutePath().normalize()) || p.startsWith(guard.realPath(r))));
     }
 
     private static @Nullable PermissionEntry find(WorkspaceGuard guard, Path path, LLMToolPermissionContext settings, PermissionBehavior behavior, boolean write) {
-        // Перебираем объединённые правила; более узкий шаблон не получает приоритета.
+        // Iterate over combined rules; a narrower pattern does not get priority.
         for (PermissionEntry entry : settings.ruleEntries()) {
             if (entry.behavior() == behavior && matches(guard, path, entry, write)) return entry;
         }
@@ -115,13 +115,13 @@ public class PathInspector {
     }
 
     private static boolean matches(WorkspaceGuard guard, Path path, PermissionEntry entry, boolean write) {
-        // Чтение — правила Read, запись — правила Edit. Правило без пути относится к инструменту, а не к файлу.
+        // Read — Read rules, write — Edit rules. A rule without a path refers to the tool, not the file.
         String pattern = entry.rule().argumentPattern();
         if (pattern == null || !entry.rule().appliesTo(write ? "Edit" : "Read")) return false;
-        // ALLOW смотрит только на путь, который назван: разрешение ссылки не распространяется на чужую цель.
+        // ALLOW looks only at the named path: link resolution does not extend to another's target.
         if (entry.behavior() == PermissionBehavior.ALLOW)
             return PermissionPathMatcher.matches(guard.root(), path, pattern);
-        // DENY и ASK срабатывают и по ссылке, и по её настоящему адресу: через alias запрет не обойти.
+        // DENY and ASK trigger on both the link and its real address: a ban cannot be bypassed via alias.
         return guard.pathsForCheck(path).stream().anyMatch(p -> PermissionPathMatcher.matches(guard.root(), p, pattern));
     }
 }

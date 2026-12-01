@@ -34,10 +34,10 @@ public class ConsolePermissionPrompt implements PermissionPrompt {
      */
     static String describe(PermissionUpdate update) {
         String scope = update.destination() == PermissionSource.SESSION
-                       ? "на сессию"
-                       : "в настройках " + update.destination().name().toLowerCase(Locale.ROOT);
+                       ? "for the session"
+                       : "in settings " + update.destination().name().toLowerCase(Locale.ROOT);
         return switch (update) {
-            case PermissionUpdate.Directory added -> "рабочий каталог " + added.path() + " " + scope;
+            case PermissionUpdate.Directory added -> "working directory " + added.path() + " " + scope;
             case PermissionUpdate.Rule added -> added.behavior() + " " + added.rule() + " " + scope;
         };
     }
@@ -48,8 +48,8 @@ public class ConsolePermissionPrompt implements PermissionPrompt {
     static PermissionPrompt.Answer parse(@Nullable String line) {
         if (line == null) return PermissionPrompt.Answer.DENY;
         return switch (line.strip().toLowerCase(Locale.ROOT)) {
-            case "y", "yes", "д", "да" -> PermissionPrompt.Answer.ALLOW_ONCE;
-            case "a", "always", "в", "всегда" -> PermissionPrompt.Answer.ALLOW_ALWAYS;
+            case "y", "yes", "да" -> PermissionPrompt.Answer.ALLOW_ONCE;
+            case "a", "always", "всегда" -> PermissionPrompt.Answer.ALLOW_ALWAYS;
             default -> PermissionPrompt.Answer.DENY;
         };
     }
