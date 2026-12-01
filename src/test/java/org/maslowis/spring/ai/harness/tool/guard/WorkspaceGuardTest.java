@@ -21,16 +21,15 @@ import static org.mockito.Mockito.when;
 class WorkspaceGuardTest {
 
     @TempDir
-    Path tempDir;      // workspace root
+    Path tempDir;
 
     @TempDir
-    Path outsideDir;   // гарантированно вне workspace; JUnit чистит сам
+    Path outsideDir;
 
     @Mock
     private AgentProperties agentProperties;
 
     private Path root;
-
     private WorkspaceGuard guard;
 
     @BeforeEach
@@ -50,32 +49,11 @@ class WorkspaceGuardTest {
                 .isNormalized();
     }
 
-    // ---------- relativize() ----------
-
-    @Test
-    void relativize_returnsRelativePathWithForwardSlashes() {
-        var nested = root.resolve("src").resolve("main").resolve("File.java");
-
-        assertThat(guard.relativize(nested)).isEqualTo("src/main/File.java");
-    }
-
-    @Test
-    void relativize_ofRoot_returnsEmptyString() {
-        assertThat(guard.relativize(root)).isEmpty();
-    }
-
-    // ---------- resolve(): отклонения ----------
+    // ---------- resolve() ----------
 
     @Test
     void resolve_rejectsNull() {
         assertThatThrownBy(() -> guard.resolve(null))
-                .isInstanceOf(WorkspaceViolationException.class)
-                .hasMessageContaining("Path is empty");
-    }
-
-    @Test
-    void resolve_rejectsEmptyString() {
-        assertThatThrownBy(() -> guard.resolve(""))
                 .isInstanceOf(WorkspaceViolationException.class)
                 .hasMessageContaining("Path is empty");
     }
@@ -88,90 +66,125 @@ class WorkspaceGuardTest {
     }
 
     @Test
-    void resolve_rejectsRelativePathEscapingViaDotDot() {
-        assertThatThrownBy(() -> guard.resolve("../outside.txt"))
+    void resolve_rejectsEmptyString() {
+        assertThatThrownBy(() -> guard.resolve(""))
                 .isInstanceOf(WorkspaceViolationException.class)
-                .hasMessageContaining("outside workspace");
+                .hasMessageContaining("Path is empty");
     }
 
     @Test
-    void resolve_rejectsDeepDotDotEscape() {
-        assertThatThrownBy(() -> guard.resolve("a/b/../../../../etc/passwd"))
-                .isInstanceOf(WorkspaceViolationException.class)
-                .hasMessageContaining("outside workspace");
+    void resolve_expandsTilde() {
+        String home = System.getProperty("user.home");
+        Path resolved = guard.resolve("~/some/path");
+        assertThat(resolved).isEqualTo(Path.of(home).resolve("some/path").normalize());
     }
 
     @Test
-    void resolve_rejectsAbsolutePathOutsideRoot() {
-        var outside = outsideDir.resolve("outside-workspace.txt").toAbsolutePath().normalize();
-
-        assertThatThrownBy(() -> guard.resolve(outside.toString()))
-                .isInstanceOf(WorkspaceViolationException.class)
-                .hasMessageContaining("outside workspace");
-    }
-
-    // ---------- resolve(): успешные кейсы ----------
-
-    @Test
-    void resolve_allowsRootItself() {
-        assertThat(guard.resolve(root.toString())).isEqualTo(root);
-    }
-
-    @Test
-    void resolve_allowsRelativePathInsideRoot() throws IOException {
-        var file = root.resolve("notes.txt");
+    void resolve_relativePathResolvesAgainstRoot() throws IOException {
+        Path file = root.resolve("notes.txt");
         Files.writeString(file, "hello");
-
         assertThat(guard.resolve("notes.txt")).isEqualTo(file);
     }
 
     @Test
-    void resolve_allowsAbsolutePathInsideRoot() throws IOException {
-        var file = root.resolve("data").resolve("a.txt");
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, "hi");
-
-        assertThat(guard.resolve(file.toString())).isEqualTo(file);
+    void resolve_relativePathWithDotDotNormalizesButDoesNotReject() {
+        // resolve() больше не проверяет границы workspace — только нормализует
+        Path resolved = guard.resolve("../outsideDir/file.txt");
+        assertThat(resolved).isEqualTo(tempDir.resolve("../outsideDir/file.txt").normalize());
     }
 
     @Test
-    void resolve_normalizesRedundantSegmentsInsideRoot() {
-        var expected = root.resolve("dir").resolve("file.txt");
+    void resolve_absolutePathUsedAsIs() {
+        Path absolute = outsideDir.resolve("file.txt");
+        assertThat(guard.resolve(absolute.toString())).isEqualTo(absolute);
+    }
 
+    @Test
+    void resolve_normalizesRedundantSegments() {
+        Path expected = root.resolve("dir").resolve("file.txt");
         assertThat(guard.resolve("./dir/./sub/../file.txt")).isEqualTo(expected);
     }
 
     @Test
     void resolve_allowsNotYetExistingPath() {
-        // Файла нет — NoSuchFileException проглатывается, путь возвращается.
-        var missing = root.resolve("will-be-created.txt");
-
-        assertThat(guard.resolve("will-be-created.txt")).isEqualTo(missing);
+        assertThat(guard.resolve("will-be-created.txt"))
+                .isEqualTo(root.resolve("will-be-created.txt"));
     }
 
-    // ---------- symlink ----------
+    // ---------- realPath() ----------
 
     @Test
-    void resolve_allowsSymlinkPointingInsideRoot() throws IOException {
-        var target = root.resolve("real.txt");
+    void realPath_returnsSamePathWhenNoSymlink() throws IOException {
+        Path file = root.resolve("real.txt");
+        Files.writeString(file, "data");
+        assertThat(guard.realPath(file)).isEqualTo(file);
+    }
+
+    @Test
+    void realPath_resolvesSymlinkToRealTarget() throws IOException {
+        Path target = root.resolve("real.txt");
         Files.writeString(target, "data");
-        var link = root.resolve("link.txt");
+        Path link = root.resolve("link.txt");
         assumeSymlinkSupported(link, target);
-
-        assertThat(guard.resolve("link.txt")).isEqualTo(link);
+        assertThat(guard.realPath(link)).isEqualTo(target);
     }
 
     @Test
-    void resolve_rejectsSymlinkPointingOutsideRoot() throws IOException {
-        var outsideTarget = outsideDir.resolve("secret.txt");
-        Files.writeString(outsideTarget, "secret");
+    void realPath_resolvesSymlinkChain() throws IOException {
+        Path target = root.resolve("real.txt");
+        Files.writeString(target, "data");
+        Path link1 = root.resolve("link1.txt");
+        Path link2 = root.resolve("link2.txt");
+        assumeSymlinkSupported(link1, target);
+        assumeSymlinkSupported(link2, link1);
+        assertThat(guard.realPath(link2)).isEqualTo(target);
+    }
 
-        var link = root.resolve("evil-link.txt");
-        assumeSymlinkSupported(link, outsideTarget);
+    @Test
+    void realPath_throwsWhenSymlinkTargetDoesNotExist() throws IOException {
+        Path brokenLink = root.resolve("broken-link.txt");
+        Path brokenTarget = root.resolve("nonexistent-target.txt");
+        assumeSymlinkSupported(brokenLink, brokenTarget);
+        assertThatThrownBy(() -> guard.realPath(brokenLink))
+                .isInstanceOf(WorkspaceViolationException.class);
+    }
 
-        assertThatThrownBy(() -> guard.resolve("evil-link.txt"))
-                .isInstanceOf(WorkspaceViolationException.class)
-                .hasMessageContaining("by symlink");
+    // ---------- pathsForCheck() ----------
+
+    @Test
+    void pathsForCheck_returnsSinglePathWhenNoSymlink() throws IOException {
+        Path file = root.resolve("real.txt");
+        Files.writeString(file, "data");
+        assertThat(guard.pathsForCheck(file)).containsExactly(file);
+    }
+
+    @Test
+    void pathsForCheck_returnsPathAndRealWhenSymlink() throws IOException {
+        Path target = root.resolve("real.txt");
+        Files.writeString(target, "data");
+        Path link = root.resolve("link.txt");
+        assumeSymlinkSupported(link, target);
+        assertThat(guard.pathsForCheck(link)).containsExactly(link, target);
+    }
+
+    // ---------- relativize() ----------
+
+    @Test
+    void relativize_returnsEmptyStringForRoot() {
+        assertThat(guard.relativize(root)).isEmpty();
+    }
+
+    @Test
+    void relativize_returnsRelativePathWithForwardSlashes() {
+        Path nested = root.resolve("src").resolve("main").resolve("File.java");
+        assertThat(guard.relativize(nested)).isEqualTo("src/main/File.java");
+    }
+
+    @Test
+    void relativize_returnsPathAsIsWhenDifferentRoot() {
+        // относительный путь: getRoot() == null, а у root — "/", условие срабатывает
+        Path relative = Path.of("a").resolve("b.txt");
+        assertThat(guard.relativize(relative)).isEqualTo("a/b.txt");
     }
 
     // ---------- helpers ----------
@@ -180,7 +193,7 @@ class WorkspaceGuardTest {
         try {
             Files.createSymbolicLink(link, target);
         } catch (UnsupportedOperationException | IOException e) {
-            assumeTrue(false, "Symlinks are not supported on this environment: " + e);
+            assumeTrue(false, "Symlinks are not supported: " + e);
         }
     }
 }

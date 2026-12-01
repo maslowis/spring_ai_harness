@@ -66,6 +66,7 @@ public class TodoWriteTool extends LLMToolBase<TodoWriteTool.Input> {
 
     @Override
     public LLMToolResult call(Input input) {
+        if (input == null) return LLMToolResult.error("task list is empty");
         String problem = findProblem(input.todos());
         if (problem != null) return LLMToolResult.error(problem);
         context.todos().replace(allDone(input.todos()) ? List.of() : input.todos());
