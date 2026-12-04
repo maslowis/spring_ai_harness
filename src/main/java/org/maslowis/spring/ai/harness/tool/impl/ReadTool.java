@@ -3,8 +3,9 @@ package org.maslowis.spring.ai.harness.tool.impl;
 import lombok.RequiredArgsConstructor;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.LLMToolBase;
-import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
+import org.maslowis.spring.ai.harness.tool.SubAgentTool;
+import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.guard.PathInspector;
 import org.maslowis.spring.ai.harness.tool.guard.WorkspaceGuard;
 import org.maslowis.spring.ai.harness.tool.guard.WorkspaceViolationException;
@@ -14,14 +15,13 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.charset.MalformedInputException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class ReadTool extends LLMToolBase<ReadTool.Input> {
+public class ReadTool extends LLMToolBase<ReadTool.Input> implements SubAgentTool<ReadTool.Input> {
 
     public static final int DEFAULT_LIMIT = 2000;
     private static final int MAX_LINE_LENGTH = 2000;

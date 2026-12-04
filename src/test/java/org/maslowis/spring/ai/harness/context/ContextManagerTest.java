@@ -44,7 +44,7 @@ class ContextManagerTest {
     }
 
     @Test
-    void systemPrompt_cached() {
+    void systemPrompt_notCached() {
         when(systemPromptBuilder.build(anyList())).thenReturn("system prompt");
 
         var first = contextManager.systemPrompt();
@@ -52,8 +52,8 @@ class ContextManagerTest {
 
         assertThat(first).isEqualTo("system prompt");
         assertThat(second).isEqualTo("system prompt");
-        // Builder called only once due to caching
-        verify(systemPromptBuilder, times(1)).build(anyList());
+        // Builder called every time — no caching to keep git status and memory fresh
+        verify(systemPromptBuilder, times(2)).build(anyList());
     }
 
     @Test

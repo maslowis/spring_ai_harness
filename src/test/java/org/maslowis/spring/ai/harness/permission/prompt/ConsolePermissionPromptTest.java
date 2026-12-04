@@ -5,12 +5,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionBehavior;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
-import org.maslowis.spring.ai.harness.permission.entries.PermissionMode;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionSource;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionUpdate;
-
-import java.nio.file.Path;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -149,9 +145,9 @@ class ConsolePermissionPromptTest {
         void directorySession() {
             var update = PermissionUpdate.directory("/home/user/project");
             var desc = ConsolePermissionPrompt.describe(update);
-            assertThat(desc).contains("рабочий каталог");
+            assertThat(desc).contains("working directory");
             assertThat(desc).contains("/home/user/project");
-            assertThat(desc).contains("на сессию");
+            assertThat(desc).contains("for the session");
         }
 
         @Test
@@ -167,7 +163,7 @@ class ConsolePermissionPromptTest {
             assertThat(desc).contains("Bash");
             assertThat(desc).contains("git");
             // destination name is lowercased in describe()
-            assertThat(desc).contains("в настройках local");
+            assertThat(desc).contains("in settings local");
         }
 
         @Test
@@ -180,7 +176,7 @@ class ConsolePermissionPromptTest {
             assertThat(desc).contains("Read");
             assertThat(desc).contains(".env");
             // destination name is lowercased in describe()
-            assertThat(desc).contains("в настройках user");
+            assertThat(desc).contains("in settings user");
         }
 
         @Test
@@ -190,7 +186,7 @@ class ConsolePermissionPromptTest {
             var update = PermissionUpdate.rule(rule, PermissionBehavior.ALLOW, PermissionSource.SESSION);
             var desc = ConsolePermissionPrompt.describe(update);
             assertThat(desc).contains("ALLOW");
-            assertThat(desc).contains("на сессию");
+            assertThat(desc).contains("for the session");
         }
     }
 

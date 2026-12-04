@@ -3,8 +3,6 @@ package org.maslowis.spring.ai.harness.tool.context;
 import org.jspecify.annotations.NonNull;
 import org.maslowis.spring.ai.harness.context.TokenEstimator;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

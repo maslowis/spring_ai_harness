@@ -1,4 +1,4 @@
-package org.maslowis.spring.ai.harness;
+package org.maslowis.spring.ai.harness.cli;
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -6,14 +6,12 @@ import org.maslowis.spring.ai.harness.agent.Agent;
 import org.maslowis.spring.ai.harness.agent.ContentUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
 @Component
-@Profile("!test")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class ChatCommandLineRunner implements CommandLineRunner {
 

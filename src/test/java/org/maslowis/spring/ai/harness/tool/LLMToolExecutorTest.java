@@ -8,16 +8,14 @@ import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.springframework.context.ApplicationEventPublisher;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class LLMToolExecutorTest {
 
-    private record TestInput(String value) {}
+    private record TestInput(String value) {
+    }
 
     private final LLMTool<TestInput> readTool = mock();
     private final LLMTool<TestInput> editTool = mock();
@@ -46,13 +44,15 @@ class LLMToolExecutorTest {
         when(editTool.printInput(any())).thenReturn("test input");
 
         when(permissionService.authorize(any(), any(), any())).thenReturn(PermissionDecision.allow("allow"));
-
-        executor = new LLMToolExecutor(
-                List.of(readTool, editTool),
-                eventPublisher,
-                toolContext,
-                permissionService
-        );
+        var toolsMap = new java.util.LinkedHashMap<String, LLMTool<?>>();
+        toolsMap.put("Read", readTool);
+        toolsMap.put("Edit", editTool);
+        executor = LLMToolExecutor.builder()
+                                  .eventPublisher(eventPublisher)
+                                  .permissionService(permissionService)
+                                  .toolContext(toolContext)
+                                  .tools(toolsMap)
+                                  .build();
     }
 
     @Test
@@ -126,23 +126,4 @@ class LLMToolExecutorTest {
         assertThat(result.content()).contains("Unable to parse arguments");
     }
 
-    @Test
-    void execute_duplicateToolName_throws() {
-        LLMTool<TestInput> duplicate = mock();
-        when(duplicate.name()).thenReturn("Read");
-        when(duplicate.inputType()).thenReturn(TestInput.class);
-        when(duplicate.isReadOnly()).thenReturn(true);
-        when(duplicate.inputSchema()).thenReturn("{}");
-        when(duplicate.checkPermissions(any(), any())).thenReturn(PermissionDecision.allow("allow"));
-        when(duplicate.printInput(any())).thenReturn("test");
-
-        assertThatThrownBy(() -> new LLMToolExecutor(
-                        List.of(readTool, duplicate),
-                        eventPublisher,
-                        toolContext,
-                        permissionService
-                ))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("duplicates");
-    }
 }

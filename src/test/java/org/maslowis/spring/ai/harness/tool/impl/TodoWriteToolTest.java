@@ -3,12 +3,10 @@ package org.maslowis.spring.ai.harness.tool.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
-import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
-import org.maslowis.spring.ai.harness.tool.LLMToolResult;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.context.TodoStore;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoStatus;
+import org.maslowis.spring.ai.harness.tool.context.TodoItem;
+import org.maslowis.spring.ai.harness.tool.context.TodoStatus;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
@@ -27,7 +25,7 @@ class TodoWriteToolTest {
 
     @BeforeEach
     void setUp() {
-        when(toolContext.todos()).thenReturn(todoStore);
+        when(toolContext.todoStore()).thenReturn(todoStore);
         tool = new TodoWriteTool(eventPublisher, toolContext);
     }
 
@@ -64,7 +62,7 @@ class TodoWriteToolTest {
     void call_emptyTodos_returnsSuccess() {
         var result = tool.call(new TodoWriteTool.Input(List.of()));
         assertThat(result.error()).isFalse();
-        verify(toolContext).todos();
+        verify(toolContext).todoStore();
     }
 
     @Test
@@ -94,7 +92,7 @@ class TodoWriteToolTest {
         var todos = List.of(new TodoItem(null, TodoStatus.PENDING, "form"));
         var result = tool.call(new TodoWriteTool.Input(todos));
         assertThat(result.error()).isTrue();
-        assertThat(result.content()).contains("пустое поле content");
+        assertThat(result.content()).contains("empty content field");
     }
 
     @Test
@@ -102,7 +100,7 @@ class TodoWriteToolTest {
         var todos = List.of(new TodoItem("  ", TodoStatus.PENDING, "form"));
         var result = tool.call(new TodoWriteTool.Input(todos));
         assertThat(result.error()).isTrue();
-        assertThat(result.content()).contains("пустое поле content");
+        assertThat(result.content()).contains("empty content field");
     }
 
     @Test
@@ -110,7 +108,7 @@ class TodoWriteToolTest {
         var todos = List.of(new TodoItem("Task", null, "form"));
         var result = tool.call(new TodoWriteTool.Input(todos));
         assertThat(result.error()).isTrue();
-        assertThat(result.content()).contains("не указан status");
+        assertThat(result.content()).contains("status not specified");
     }
 
     @Test
@@ -118,7 +116,7 @@ class TodoWriteToolTest {
         var todos = List.of(new TodoItem(null, TodoStatus.PENDING, "form"));
         var result = tool.call(new TodoWriteTool.Input(todos));
         assertThat(result.error()).isTrue();
-        assertThat(result.content()).contains("пустое поле content");
+        assertThat(result.content()).contains("empty content field");
     }
 
     @Test

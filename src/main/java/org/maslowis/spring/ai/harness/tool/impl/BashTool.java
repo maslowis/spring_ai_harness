@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.LLMToolBase;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
+import org.maslowis.spring.ai.harness.tool.SubAgentTool;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.guard.CommandInspector;
 import org.maslowis.spring.ai.harness.tool.guard.WorkspaceGuard;
@@ -26,7 +27,7 @@ import java.util.concurrent.TimeoutException;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class BashTool extends LLMToolBase<BashTool.Input> {
+public class BashTool extends LLMToolBase<BashTool.Input> implements SubAgentTool<BashTool.Input> {
     static final int MAX_OUTPUT_CHARS = 8_000;
     static final int DEFAULT_TIMEOUT_SECONDS = 120;
 

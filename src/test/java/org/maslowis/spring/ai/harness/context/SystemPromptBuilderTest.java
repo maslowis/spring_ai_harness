@@ -98,4 +98,32 @@ class SystemPromptBuilderTest {
         var prompt = builder.build(List.of());
         assertThat(prompt).contains("\n\n");
     }
+
+    @Test
+    void build_withoutTaskTool_excludesDelegatingSection() {
+        var prompt = builder.build(List.of());
+        assertThat(prompt).doesNotContain("Task tool");
+        assertThat(prompt).doesNotContain("Subagents are valuable");
+    }
+
+    @Test
+    void build_withTaskTool_includesDelegatingSection() {
+        var taskTool = mock(LLMTool.class);
+        when(taskTool.name()).thenReturn("Task");
+        when(taskTool.description()).thenReturn("Launches subagents");
+        when(toolExecutor.tools()).thenReturn(List.of(taskTool));
+
+        var prompt = builder.build(List.of());
+        assertThat(prompt).contains("Task tool");
+        assertThat(prompt).contains("Subagents are valuable");
+        assertThat(prompt).contains("Explore agent");
+    }
+
+    @Test
+    void build_personalitySection_hasGenericInstructions() {
+        when(agentProperties.personalityEnabled()).thenReturn(true);
+        var prompt = builder.build(List.of());
+        assertThat(prompt).contains("Respond in the style requested");
+        assertThat(prompt).contains("Adapt tone, formality, and vocabulary");
+    }
 }

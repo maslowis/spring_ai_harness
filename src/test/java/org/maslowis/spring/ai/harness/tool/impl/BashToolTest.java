@@ -95,7 +95,7 @@ class BashToolTest {
         var result = tool.call(new BashTool.Input("sleep 2", null, 1));
         // On Linux, sleep 2 with timeout 1 should fail
         assertThat(result.error()).isTrue();
-        assertThat(result.content()).contains("не уложилась");
+        assertThat(result.content()).contains("did not fit into");
     }
 
     @Test

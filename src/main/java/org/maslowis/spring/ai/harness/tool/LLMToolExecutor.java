@@ -1,46 +1,34 @@
 package org.maslowis.spring.ai.harness.tool;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import org.maslowis.spring.ai.harness.agent.ContentUtils;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.permission.PermissionService;
 import org.maslowis.spring.ai.harness.permission.entries.PermissionBehavior;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.springframework.ai.util.JsonHelper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-@Component
+@Getter
+@Accessors(fluent = true)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
 public class LLMToolExecutor {
 
     private final ApplicationEventPublisher eventPublisher;
     private final LLMToolContext toolContext;
     private final PermissionService permissionService;
-    private final Map<String, LLMTool<?>> tools = new LinkedHashMap<>();
+    private final Map<String, LLMTool<?>> tools;
     private final JsonHelper json = new JsonHelper();
-
-    @Autowired
-    public LLMToolExecutor(List<LLMTool<?>> tools,
-                           ApplicationEventPublisher eventPublisher,
-                           LLMToolContext toolContext,
-                           PermissionService permissionService) {
-        for (LLMTool<?> tool : tools) {
-            var existed = this.tools.put(tool.name(), tool);
-            if (existed != null) {
-                throw new IllegalStateException("Tool %s has a duplicates: %s - %s"
-                                                        .formatted(tool.name(), existed.getClass(), tool.getClass()));
-            }
-        }
-        this.eventPublisher = eventPublisher;
-        this.toolContext = toolContext;
-        this.permissionService = permissionService;
-    }
 
     public List<LLMTool<?>> tools() {
         return List.copyOf(tools.values());

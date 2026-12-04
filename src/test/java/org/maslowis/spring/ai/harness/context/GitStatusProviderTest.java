@@ -93,8 +93,8 @@ class GitStatusProviderTest {
             var result = provider.describe();
 
             assertThat(result).isNotNull();
-            assertThat(result).contains("Текущая ветка:");
-            assertThat(result).contains("Это состояние репозитория на начало разговора");
+            assertThat(result).contains("Current branch:");
+            assertThat(result).contains("This is the repository state at the start of the conversation");
         }
 
         @Test
@@ -131,7 +131,7 @@ class GitStatusProviderTest {
             var result = provider.describe();
 
             assertThat(result).isNotNull();
-            assertThat(result).contains("Изменённые файлы:");
+            assertThat(result).contains("Modified files:");
         }
 
         @Test
@@ -165,7 +165,7 @@ class GitStatusProviderTest {
             var result = provider.describe();
 
             assertThat(result).isNotNull();
-            assertThat(result).contains("Последние коммиты:");
+            assertThat(result).contains("Recent commits:");
             assertThat(result).contains("initial commit");
         }
     }

@@ -6,6 +6,7 @@ import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.IgnoredFiles;
 import org.maslowis.spring.ai.harness.tool.LLMToolBase;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
+import org.maslowis.spring.ai.harness.tool.SubAgentTool;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.guard.PathInspector;
 import org.maslowis.spring.ai.harness.tool.guard.WorkspaceGuard;
@@ -25,7 +26,7 @@ import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class GlobTool extends LLMToolBase<GlobTool.Input> {
+public class GlobTool extends LLMToolBase<GlobTool.Input> implements SubAgentTool<GlobTool.Input> {
 
     public static final int MAX_RESULTS = 100;
 

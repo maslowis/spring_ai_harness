@@ -1,13 +1,16 @@
 package org.maslowis.spring.ai.harness.agent;
 
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import org.maslowis.spring.ai.harness.context.Compactor;
 import org.maslowis.spring.ai.harness.context.ContextManager;
 import org.maslowis.spring.ai.harness.event.AgentEvent;
 import org.maslowis.spring.ai.harness.tool.LLMToolExecutor;
 import org.maslowis.spring.ai.harness.tool.SpringToolCallbackAdapter;
 import org.maslowis.spring.ai.harness.tool.context.TodoStore;
+import org.maslowis.spring.ai.harness.tool.guard.RepeatedToolCallGuard;
+import org.maslowis.spring.ai.harness.tool.impl.AgentTool;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -15,11 +18,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
-import org.springframework.ai.util.JsonHelper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Scope;
-import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -27,68 +26,85 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@Service
-@Scope("prototype")
-@RequiredArgsConstructor(onConstructor_ = @Autowired)
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Agent {
-
-    private Conversation conversation;
-
+    private static final String BLOCK_NOTICE = """
+                                               TOOL CALL BLOCKED — HARD RESTRICTION
+                                               The previous tool call was blocked. This operation and all previously failed approaches are strictly forbidden.
+                                               You MUST NOT retry any blocked or previously failed operation, including with identical, equivalent, or superficially modified arguments.
+                                               You MAY continue the original task ONLY if you can identify a genuinely different, untried approach that could make meaningful progress.
+                                               If no such approach exists, you MUST STOP immediately and clearly explain to the user why the task cannot be completed and what is blocking you.
+                                               Under no circumstances attempt a blocked operation again.
+                                               """;
+    private final String agentId;
+    private final boolean subAgent;
+    private final Conversation conversation;
     private final ChatModel chatModel;
     private final ApplicationEventPublisher eventPublisher;
-    private final AgentProperties agentProperties;
+    private final AgentProperties properties;
     private final LLMToolExecutor toolExecutor;
     private final SpringToolCallbackAdapter toolCallbackAdapter;
-    private final ContextManager context;
-    private final TodoStore todos;
+    private final ContextManager contextManager;
+    private final TodoStore todoStore;
     private final Compactor compactor;
-    private final JsonHelper json = new JsonHelper();
 
-    @PostConstruct
-    private void init() {
-        conversation = new Conversation(context.systemPrompt());
-    }
+    @Builder.Default
+    private boolean agentsListed = false;
 
     public String run(String userMessage) {
-        eventPublisher.publishEvent(new AgentEvent.Request(userMessage));
-        var startTime = Instant.now();
+        final var startTime = Instant.now();
+        final var maxTurns = properties.maxTurns();
+
         compactor.autocompact(conversation);
         conversation.addUserMessage(userMessage);
-        todos.reminderAfterUserMessage().ifPresent(conversation::addSystemReminder);
-        var maxTurns = agentProperties.maxTurns();
 
+        publishEvent(new AgentEvent.Request(userMessage));
+        addSystemReminder(todoStore.reminderAfterUserMessage());
+        if (!agentsListed) {
+            addSystemReminder(Optional.of(AgentTool.LISTING_REMINDER));
+            agentsListed = true;
+        }
+
+        final var repeatedCallGuard = new RepeatedToolCallGuard();
         for (var turn = 1; turn <= maxTurns; turn++) {
             compactor.microcompact(conversation);
-            var prompt = conversation.toPromptMessages();
-            eventPublisher.publishEvent(new AgentEvent.CallChatModel(turn, prompt));
+            final var prompt = conversation.toPromptMessages();
+            publishEvent(new AgentEvent.CallChatModel(turn, prompt));
             var assistantMessage = callChatModel(prompt);
             conversation.addAssistantMessage(assistantMessage);
-            eventPublisher.publishEvent(new AgentEvent.Answer(assistantMessage.getText()));
 
             if (!assistantMessage.hasToolCalls()) {
-                eventPublisher.publishEvent(new AgentEvent.RoundSuccess(turn, Duration.between(startTime, Instant.now())));
+                publishEvent(new AgentEvent.Answer(assistantMessage.getText()));
+                publishEvent(new AgentEvent.RoundSuccess(turn, Duration.between(startTime, Instant.now())));
                 return assistantMessage.getText();
             }
 
-            var toolResponseMessage = callTools(assistantMessage.getToolCalls());
-            conversation.addToolResponseMessage(toolResponseMessage);
-            todos.reminderAfterToolResults().ifPresent(conversation::addSystemReminder);
+            callTools(assistantMessage.getToolCalls(), repeatedCallGuard);
         }
-        eventPublisher.publishEvent(new AgentEvent.RoundLimitReached(maxTurns, Duration.between(startTime, Instant.now())));
+        publishEvent(new AgentEvent.RoundLimitReached(maxTurns, Duration.between(startTime, Instant.now())));
 
         return "Agent cycle reached max turns = %d".formatted(maxTurns);
     }
 
-    private ToolResponseMessage callTools(List<AssistantMessage.ToolCall> toolCalls) {
+
+    private void callTools(List<AssistantMessage.ToolCall> toolCalls, RepeatedToolCallGuard repeatedCallGuard) {
+        boolean anyBlocked = false;
         var toolResponses = new ArrayList<ToolResponseMessage.ToolResponse>();
 
         for (AssistantMessage.ToolCall toolCall : toolCalls) {
-            var toolResult = toolExecutor.execute(toolCall.name(), toolCall.id(), toolCall.arguments());
-            todos.countToolResult(toolCall.arguments(), toolResult);
+            final var toolResult = repeatedCallGuard.execute(toolExecutor, toolCall, eventPublisher);
+            anyBlocked |= repeatedCallGuard.blocked();
+            todoStore.countToolResult(toolCall.arguments(), toolResult);
             toolResponses.add(new ToolResponseMessage.ToolResponse(toolCall.id(), toolCall.name(), toolResult.content()));
         }
+        conversation.addToolResponseMessage(ToolResponseMessage.builder().responses(toolResponses).build());
 
-        return ToolResponseMessage.builder().responses(toolResponses).build();
+        if (anyBlocked) {
+            conversation.addUserMessage(BLOCK_NOTICE);
+        } else {
+            addSystemReminder(todoStore.reminderAfterToolResults());
+        }
     }
 
     private AssistantMessage callChatModel(List<Message> promptMessages) {
@@ -108,6 +124,22 @@ public class Agent {
                         .combineWith(ToolCallingChatOptions.builder().
                                                            toolCallbacks(toolCallbackAdapter.toolCallbacks()))
                         .build();
+    }
+
+    private boolean mainAgent() {
+        return !subAgent;
+    }
+
+    private void publishEvent(AgentEvent agentEvent) {
+        if (mainAgent()) {
+            eventPublisher.publishEvent(agentEvent);
+        }
+    }
+
+    private void addSystemReminder(Optional<String> reminder) {
+        if (reminder.isPresent() && mainAgent()) {
+            conversation.addSystemReminder(reminder.get());
+        }
     }
 
 }

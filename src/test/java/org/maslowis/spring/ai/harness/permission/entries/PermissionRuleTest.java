@@ -39,21 +39,21 @@ class PermissionRuleTest {
     void parse_unmatchedParentheses_throws() {
         assertThatThrownBy(() -> PermissionRule.parse("Bash(git push"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("не закрыта скобка");
+                .hasMessageContaining("unclosed parenthesis");
     }
 
     @Test
     void parse_emptyString_throws() {
         assertThatThrownBy(() -> PermissionRule.parse(""))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("не указан инструмент");
+                .hasMessageContaining("tool not specified");
     }
 
     @Test
     void parse_onlyParentheses_throws() {
         assertThatThrownBy(() -> PermissionRule.parse("()"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("не указан инструмент");
+                .hasMessageContaining("tool not specified");
     }
 
     @Test

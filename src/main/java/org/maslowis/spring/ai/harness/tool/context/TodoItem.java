@@ -1,4 +1,4 @@
-package org.maslowis.spring.ai.harness.tool.impl.todo;
+package org.maslowis.spring.ai.harness.tool.context;
 
 import org.springframework.ai.tool.annotation.ToolParam;
 

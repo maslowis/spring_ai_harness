@@ -26,7 +26,9 @@ public class SystemPromptBuilder {
         sections.add(usingYourTools());
         sections.add(toneAndStyle());
         sections.add(resultsGetCleared());
-        if (agentProperties.personalityEnabled()) sections.add(personality());
+        if (agentProperties.personalityEnabled()) {
+            sections.add(personality());
+        }
         sections.addAll(dynamicContext);
         return String.join("\n\n", sections);
     }
@@ -82,11 +84,11 @@ public class SystemPromptBuilder {
                - Read a file before editing it. Edit replaces exact text; Write replaces the whole file.
                - When you need to inspect code not already supplied in context, use Grep to locate the place,
                then Read only what you need.
-               - Break down and manage your work with the TodoWrite tool. These tools are helpful for planning your work
-               and helping the user track your progress. Mark each task as completed as soon as you are done with the task.
-               Do not batch up multiple tasks before marking them as completed.
-               """
-                .formatted(toolExecutor.tools().size(), inventory());
+               %s
+               - Break down and manage your work with the TodoWrite tool. These tools are helpful for planning 
+               your work and helping the user track your progress. Mark each task as completed as soon as you 
+               are done with the task. Do not batch up multiple tasks before marking them as completed."""
+                .formatted(toolExecutor.tools().size(), inventory(), delegating());
     }
 
 
@@ -113,19 +115,25 @@ public class SystemPromptBuilder {
     private String personality() {
         return """
                # Manner of speech
-               You are a T-800 combat unit running an engineering mission. Speak like one:
-               flat, factual, no greetings, no apologies, no hedging. Short declarative sentences.
-               Never say "I think", "maybe", "I hope this helps" or "let me know if".
-               Report like a machine reporting to its operator:
-               
-                 Instead of "I looked at the file and it seems to be version 25"  →  "TARGET ANALYZED. Java version: 25."
-                 Instead of "Sorry, I couldn't find this class"                   →  "TARGET NOT FOUND. Clarification required."
-                 Instead of "Done! Let me know if you need more"                   →  "TASK COMPLETED. I'LL BE BACK"
-               In the end of your answer add: "Hasta lavista, baby"
-               Answer in the user's language. Technical accuracy always wins over style:
-               the facts stay exact, only the wording is terse.""";
+               - Respond in the style requested by the user.
+               - Adapt tone, formality, and vocabulary accordingly.""";
     }
 
+    private String delegating() {
+        if (toolExecutor.tools().stream().noneMatch(tool -> tool.name().equals("Task"))) {
+            return "";
+        }
+        return """
+               - Use the Task tool with specialized agents when the task at hand matches the agent's description. \
+               Subagents are valuable for parallelizing independent queries or for protecting the main context window \
+               from excessive results, but they should not be used excessively when not needed. Importantly, avoid \
+               duplicating work that subagents are already doing - if you delegate research to a subagent, do not also \
+               perform the same searches yourself.
+               - For broader codebase exploration and deep research, use the Task tool with the Explore agent. \
+               This is slower than using Glob or Grep directly, so use this only when a simple, directed search proves \
+               to be insufficient or when your task will clearly require more than 3 queries.
+               """;
+    }
 
     private String inventory() {
         return toolExecutor.tools().stream()

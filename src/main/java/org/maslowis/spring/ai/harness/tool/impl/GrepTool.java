@@ -6,6 +6,7 @@ import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.IgnoredFiles;
 import org.maslowis.spring.ai.harness.tool.LLMToolBase;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
+import org.maslowis.spring.ai.harness.tool.SubAgentTool;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
 import org.maslowis.spring.ai.harness.tool.guard.PathInspector;
 import org.maslowis.spring.ai.harness.tool.guard.WorkspaceGuard;
@@ -26,7 +27,7 @@ import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
-public class GrepTool extends LLMToolBase<GrepTool.Input> {
+public class GrepTool extends LLMToolBase<GrepTool.Input> implements SubAgentTool<GrepTool.Input> {
     private static final int MAX_MATCHES = 100;
 
     private final WorkspaceGuard workspaceGuard;
@@ -115,7 +116,7 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
         var matches = files.parallelStream()
                            .map(file -> {
                                var matchesLine = new StringBuilder();
-                               var lines = lines(file);
+                               var lines = readAllLines(file);
                                for (int i = 0; i < lines.size(); i++) {
                                    if (count.get() >= MAX_MATCHES) {
                                        break;
@@ -147,8 +148,8 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
         LongAccumulator total = new LongAccumulator(Long::sum, 0L);
         List<String> matches = files.parallelStream()
                                     .map(file -> {
-                                        var count = lines(file).parallelStream()
-                                                               .filter(line -> regex.matcher(line).find()).count();
+                                        long count = readAllLines(file).stream()
+                                                                       .filter(line -> regex.matcher(line).find()).count();
                                         if (count > 0L) {
                                             total.accumulate(count);
                                             return "%s: %d".formatted(workspaceGuard.relativize(file), count);
@@ -168,8 +169,8 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
 
     private LLMToolResult renderFiles(List<Path> files, Pattern regex, String pattern) {
         List<String> found = files.parallelStream()
-                                  .filter(file -> lines(file).parallelStream()
-                                                             .anyMatch(line -> regex.matcher(line).find()))
+                                  .filter(file -> readAllLines(file).stream()
+                                                                    .anyMatch(line -> regex.matcher(line).find()))
                                   .map(workspaceGuard::relativize)
                                   .limit(MAX_MATCHES)
                                   .toList();
@@ -180,7 +181,7 @@ public class GrepTool extends LLMToolBase<GrepTool.Input> {
         return LLMToolResult.success(String.join("\n", found));
     }
 
-    private static List<String> lines(Path file) {
+    private static List<String> readAllLines(Path file) {
         try {
             return Files.readAllLines(file);
         } catch (IOException cannotRead) {

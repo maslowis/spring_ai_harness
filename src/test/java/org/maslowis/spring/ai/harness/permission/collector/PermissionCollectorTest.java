@@ -71,7 +71,7 @@ class PermissionCollectorTest {
                     .satisfies(t -> {
                         var cause = t.getCause();
                         assertThat(cause).isInstanceOf(IllegalArgumentException.class);
-                        assertThat(cause.getMessage()).contains("ожидался список правил");
+                        assertThat(cause.getMessage()).contains("expected a list of rules");
                     });
         }
 
@@ -83,7 +83,7 @@ class PermissionCollectorTest {
                     .satisfies(t -> {
                         var cause = t.getCause();
                         assertThat(cause).isInstanceOf(IllegalArgumentException.class);
-                        assertThat(cause.getMessage()).contains("ожидался список правил");
+                        assertThat(cause.getMessage()).contains("expected a list of rules");
                     });
         }
     }
@@ -147,7 +147,7 @@ class PermissionCollectorTest {
                     .satisfies(t -> {
                         var cause = t.getCause();
                         assertThat(cause).isInstanceOf(IllegalArgumentException.class);
-                        assertThat(cause.getMessage()).contains("настройки должны быть YAML-объектом");
+                        assertThat(cause.getMessage()).contains("settings must be a YAML object");
                     });
         }
 
@@ -161,7 +161,7 @@ class PermissionCollectorTest {
                     .satisfies(t -> {
                         var cause = t.getCause();
                         assertThat(cause).isInstanceOf(IllegalArgumentException.class);
-                        assertThat(cause.getMessage()).contains("настройки должны быть YAML-объектом");
+                        assertThat(cause.getMessage()).contains("settings must be a YAML object");
                     });
         }
 

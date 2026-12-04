@@ -48,8 +48,8 @@ public class ConsolePermissionPrompt implements PermissionPrompt {
     static PermissionPrompt.Answer parse(@Nullable String line) {
         if (line == null) return PermissionPrompt.Answer.DENY;
         return switch (line.strip().toLowerCase(Locale.ROOT)) {
-            case "y", "yes", "да" -> PermissionPrompt.Answer.ALLOW_ONCE;
-            case "a", "always", "всегда" -> PermissionPrompt.Answer.ALLOW_ALWAYS;
+            case "y", "yes", "д", "да" -> PermissionPrompt.Answer.ALLOW_ONCE;
+            case "a", "always", "в", "всегда" -> PermissionPrompt.Answer.ALLOW_ALWAYS;
             default -> PermissionPrompt.Answer.DENY;
         };
     }

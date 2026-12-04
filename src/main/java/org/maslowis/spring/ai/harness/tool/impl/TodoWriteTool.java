@@ -7,8 +7,8 @@ import org.maslowis.spring.ai.harness.permission.entries.PermissionDecision;
 import org.maslowis.spring.ai.harness.tool.LLMToolBase;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
 import org.maslowis.spring.ai.harness.tool.context.LLMToolContext;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoStatus;
+import org.maslowis.spring.ai.harness.tool.context.TodoItem;
+import org.maslowis.spring.ai.harness.tool.context.TodoStatus;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -69,7 +69,7 @@ public class TodoWriteTool extends LLMToolBase<TodoWriteTool.Input> {
         if (input == null) return LLMToolResult.error("task list is empty");
         String problem = findProblem(input.todos());
         if (problem != null) return LLMToolResult.error(problem);
-        context.todos().replace(allDone(input.todos()) ? List.of() : input.todos());
+        context.todoStore().replace(allDone(input.todos()) ? List.of() : input.todos());
         eventPublisher.publishEvent(new AgentEvent.TodosUpdated(List.copyOf(input.todos())));
         return LLMToolResult.success("""
                                      Todos have been modified successfully. \

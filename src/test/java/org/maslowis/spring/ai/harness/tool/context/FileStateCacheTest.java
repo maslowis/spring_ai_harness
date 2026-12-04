@@ -240,9 +240,9 @@ class FileStateCacheTest {
 
     @Test
     void fileState_isValueObject() {
-        var a = new FileStateCache.FileState("content", 42L);
-        var b = new FileStateCache.FileState("content", 42L);
-        var c = new FileStateCache.FileState("content", 43L);
+        var a = new FileStateCache.FileState("content", 42L, 100L);
+        var b = new FileStateCache.FileState("content", 42L, 100L);
+        var c = new FileStateCache.FileState("content", 43L, 100L);
 
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
         assertThat(a).isNotEqualTo(c);

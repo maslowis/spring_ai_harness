@@ -2,8 +2,8 @@ package org.maslowis.spring.ai.harness.console;
 
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoStatus;
+import org.maslowis.spring.ai.harness.tool.context.TodoItem;
+import org.maslowis.spring.ai.harness.tool.context.TodoStatus;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;

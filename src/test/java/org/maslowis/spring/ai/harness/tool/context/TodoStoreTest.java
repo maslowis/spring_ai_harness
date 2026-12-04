@@ -2,8 +2,6 @@ package org.maslowis.spring.ai.harness.tool.context;
 
 import org.junit.jupiter.api.Test;
 import org.maslowis.spring.ai.harness.tool.LLMToolResult;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoItem;
-import org.maslowis.spring.ai.harness.tool.impl.todo.TodoStatus;
 
 import java.util.List;
 
@@ -117,7 +115,7 @@ class TodoStoreTest {
 
         var reminder = store.reminderAfterToolResults();
         assertThat(reminder).isPresent();
-        assertThat(reminder.get()).contains("Помни о плане");
+        assertThat(reminder.get()).contains("Remember the plan");
     }
 
     @Test

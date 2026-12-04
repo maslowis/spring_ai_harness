@@ -73,7 +73,7 @@ class PermissionEvaluatorTest {
         var decision = evaluator.evaluate(tool, input, context);
 
         assertThat(decision.behavior()).isEqualTo(PermissionBehavior.DENY);
-        assertThat(decision.reason()).contains("запрещено правилом");
+        assertThat(decision.reason()).contains("denied by rule");
     }
 
     @Test
@@ -125,7 +125,7 @@ class PermissionEvaluatorTest {
         var decision = evaluator.evaluate(tool, input, context);
 
         assertThat(decision.behavior()).isEqualTo(PermissionBehavior.ALLOW);
-        assertThat(decision.reason()).isEqualTo("режим bypassPermissions");
+        assertThat(decision.reason()).isEqualTo("bypassPermissions mode");
     }
 
     @Test
@@ -144,7 +144,7 @@ class PermissionEvaluatorTest {
         var decision = evaluator.evaluate(tool, input, context);
 
         assertThat(decision.behavior()).isEqualTo(PermissionBehavior.ALLOW);
-        assertThat(decision.reason()).contains("разрешено правилом");
+        assertThat(decision.reason()).contains("allowed by rule");
     }
 
     @Test

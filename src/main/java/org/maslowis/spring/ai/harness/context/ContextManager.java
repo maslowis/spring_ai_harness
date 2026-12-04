@@ -1,7 +1,6 @@
 package org.maslowis.spring.ai.harness.context;
 
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.maslowis.spring.ai.harness.agent.AgentProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -17,13 +16,9 @@ public class ContextManager {
     private final ProjectMemoryLoader projectMemoryLoader;
     private final SystemPromptBuilder systemPromptBuilder;
     private final AgentProperties agentProperties;
-    private @Nullable String cached;
 
     public String systemPrompt() {
-        if (cached == null) {
-            cached = systemPromptBuilder.build(dynamicContext());
-        }
-        return cached;
+        return systemPromptBuilder.build(dynamicContext());
     }
 
     private List<String> dynamicContext() {
@@ -37,10 +32,8 @@ public class ContextManager {
         if (memory != null) {
             sections.add("# Project notes (%s)\n%s".formatted(ProjectMemoryLoader.MEMORY_FILE, memory));
         }
-
         return sections;
     }
-
 
     private String environment() {
         return """
@@ -52,6 +45,6 @@ public class ContextManager {
                Working directory: %s
                Platform: %s
                Today: %s"""
-                .formatted(agentProperties.getWorkspaceRoot(), System.getProperty("os.name"), LocalDate.now());
+            .formatted(agentProperties.getWorkspaceRoot(), System.getProperty("os.name"), LocalDate.now());
     }
 }
